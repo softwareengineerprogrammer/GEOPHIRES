@@ -88,7 +88,7 @@ setup(
         'pylocker',
         'nrel-pysam',
         'tabulate',
-        'superhot-wellbore @ git+https://github.com/softwareengineerprogrammer/superhot-wellbore/@geophires-client#egg=superhot-wellbore',
+        'superhot-wellbore @ git+https://github.com/softwareengineerprogrammer/superhot-wellbore/@d2c9f7ba9b925eada3fb3c4d9579e6bab0ed956b#egg=superhot-wellbore',
     ],
     extras_require={
         # eg:
