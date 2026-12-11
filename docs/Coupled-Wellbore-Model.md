@@ -514,7 +514,7 @@ heat.
 Cost for Power Plant for Electricity Generation is given.
 
 - Under correlation-first and best-output, the path that serves the most time steps sets the cost.
-- Under cycle-only, the cycle of the _first_ time step does (K11).
+- Under cycle-only, the cycle (binary or flash) that serves the most time steps does (K11).
 
 **With a conventional plant.** The coupled wellbore model can also feed a conventional GEOPHIRES plant (Power Plant
 Type 1–9). That plant then sees only the wellhead temperature, and its correlations assume liquid water. GEOPHIRES
@@ -593,7 +593,7 @@ percent; **medium** matters in some regimes; **low** is a numerical or reporting
 | K8 | Coupling | Between solve points, power is interpolated linearly while the phase and cycle labels come from the nearest solve. Across a binary/flash or phase transition, the interpolated power blends two cycles. | low |
 | K9 | Plant | The parasitic load derates only the gross paths. Whether GEOPHIRES's correlations are net of in-plant parasitics (fans, feed pumps) is asserted in the module but not in their source. | high |
 | K10 | Plant | The wet double flash expands the steam fraction from the full wellhead pressure (3–20 MPa) with no exit-moisture limit, so exit quality falls to 0.72–0.83 at 7–20 MPa. It is costed as one double-flash plant, with no high-pressure steam turbine premium. Output is barely affected; the plant as drawn is not buildable. | medium |
-| K11 | Plant | Under cycle-only, the plant is costed by the cycle of the first time step, whereas the module documentation says the path serving most of the lifetime. | low |
+| K11 | Plant | _Fixed._ Under cycle-only, the plant was costed by the cycle of the first time step, whereas the module documentation says the path serving most of the lifetime. It is now costed by that path, as under the other policies. | low |
 | K12 | Pump | The pumped wellhead target (`P_sat(T_intake)` + margin) is independent of the self-flow floor. A well below the floor can be "pumped" with ΔP = 0 and still deliver below the floor. | low |
 | K13 | Pump | The envelope (1500 m, 250 °C) represents an electric submersible pump; the pump is costed with GEOPHIRES's generic production pump correlation. | medium |
 | K14 | Fluid | Pure water: no non-condensable gas, salinity, silica scaling or corrosion. | medium |
