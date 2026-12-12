@@ -131,7 +131,14 @@ temperature that is iterated:
 
 1. Start from the reservoir temperature.
 2. After each pass, set the temperature to the feedzone temperature.
-3. Stop when successive temperatures differ by less than 1 °C, or after at most three passes.
+3. Stop when successive temperatures differ by less than 1 °C.
+
+A pass uses properties at a temperature the iteration has not yet cooled to. At high flow, where the uncooled `ρ/μ` is
+much lower than at the feedzone, a pass can overshoot to `P_bh` ≤ 0, and the passes can oscillate between a hot,
+low-pressure state and a cool, high-pressure one. When a pass overshoots, or three passes have not converged, the state
+the passes converge to is found directly: the root of `P_res − ΔP_res(T_fz(P_bh)) − P_bh` between 0.5 MPa and `P_res`.
+If there is none, the flow is beyond the inflow capacity and the state fails. When the passes converge, their state is
+used as is. See K4.
 
 The properties are therefore evaluated at a mixed state, (far-field pressure, feedzone temperature). The package
 documents that this underpredicts the drawdown by about 10–15 % at 4 MPa drawdown and 30–40 % at 8 MPa under IDDP-1
@@ -586,7 +593,7 @@ percent; **medium** matters in some regimes; **low** is a numerical or reporting
 | K1 | Power cycle | _Verified._ The wet-stage turbine equation (`power_cycle._dipippo_outlet_enthalpy`) is not DiPippo's Eq. 5.15, which its docstring quotes. For saturated steam at 1 MPa expanded to 10 kPa, the code gives 466.5 kJ/kg (effective efficiency 0.674, exit quality 0.886). Eq. 5.15, which a direct fixed-point solution of the Baumann rule reproduces exactly, gives 545.0 kJ/kg (0.788, 0.853). The wet-stage work is therefore about 14 % low. This affects every coupled-wellbore cycle result and the steam term of the wet double flash. The package's tested Baumann helper is not called by production code. | high |
 | K2 | Wellbore | _Verified._ Choked flow is detected as velocity > sound speed, and the sound speed is undefined (NaN) for two-phase states, so choking is never detected in two-phase flow. Detection only sets a flag; it does not fail the state. | medium |
 | K3 | Numerics | _Verified._ The march loop runs from the feedzone to depth 0 inclusive and stores post-step pressure and enthalpy against pre-step depth. It integrates `depth + Δz`, and the stored wellhead temperature lags the stored wellhead pressure and enthalpy by one step (10 m). | low |
-| K4 | Inflow | Darcy properties are evaluated at (far-field pressure, feedzone temperature), with at most three passes and no convergence report. The package documents this as underpredicting drawdown by 30–40 % at 8 MPa drawdown. | medium |
+| K4 | Inflow | Darcy properties are evaluated at (far-field pressure, feedzone temperature). The package documents this as underpredicting drawdown by 30–40 % at 8 MPa drawdown. _Fixed:_ near the overshoot the passes oscillated, and the third pass could stop far from the state they oscillate around (5.2 MPa instead of 9.0 MPa at 20 MPa, 450 °C and 37 kg/s). A first pass that overshot to `P_bh` ≤ 0 failed the state. Both cases now solve for that state directly (2.1). | medium |
 | K5 | Wellbore | No acceleration term in the momentum equation; homogeneous no-slip two-phase flow; mixture-property friction factor with no two-phase multiplier. | medium |
 | K6 | Wellbore | Heat loss has a constant `U` and a static geotherm, with no Ramey-type time dependence, although the GEOPHIRES alternative is Ramey's transient model. | medium |
 | K7 | Coupling | One flow rate per well for the whole lifetime. The wellhead pressure declines instead, e.g. SHR-5 from 21.5 to 3.8 MPa; an operator would choke back or re-optimize. | medium |
