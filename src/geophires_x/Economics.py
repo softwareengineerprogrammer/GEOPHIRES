@@ -1197,6 +1197,21 @@ class Economics:
             CurrentUnits=PercentUnit.TENTH,
             ToolTipText='Inflated bond interest rate during construction (for debt/loans)'
         )
+
+        self.construction_loan_upfront_fee = self.ParameterDict[self.construction_loan_upfront_fee.Name] = floatParameter(
+            'Construction Loan Up-Front Fee',
+            DefaultValue=0.0,
+            Min=0.0,
+            Max=1.0,
+            UnitType=Units.PERCENT,
+            PreferredUnits=PercentUnit.TENTH,
+            CurrentUnits=PercentUnit.TENTH,
+            ToolTipText="Construction loan up-front fee as a fraction of each construction year's debt draw "
+                        "(Issuance of debt [construction]). The fee is charged on each year's construction debt draw, "
+                        "paid by equity in that year, and capitalized into installed cost. This is a simplification: "
+                        "real up-front fees are typically charged on the full loan commitment at financial close. "
+                        "SAM Economic Models only."
+        )
         self.debt_tenor = self.ParameterDict[self.debt_tenor.Name] = intParameter(
             "Debt Tenor",
             DefaultValue=CALCULATED_PARAMETER_PLACEHOLDER_VALUE,
@@ -1225,6 +1240,31 @@ class Economics:
                         "resulting tax losses are counted as tax benefits in the years they occur, which assumes the "
                         "owner can use them (for example, against other taxable income or through a tax equity "
                         "partner). SAM Single Owner PPA economic model only."
+        )
+        self.salvage_value_rate = self.ParameterDict[self.salvage_value_rate.Name] = floatParameter(
+            "Salvage Value Rate",
+            DefaultValue=0.1,
+            Min=0.0,
+            Max=1.0,
+            UnitType=Units.PERCENT,
+            PreferredUnits=PercentUnit.TENTH,
+            CurrentUnits=PercentUnit.TENTH,
+            ToolTipText="Net pre-tax salvage value at the end of the plant lifetime, as a fraction of total installed "
+                        "cost, credited as revenue in the final year. Decommissioning costs (such as well plugging and "
+                        "abandonment and site restoration) are not modeled separately, so this value should be net of "
+                        "them. SAM Single Owner PPA economic model only."
+        )
+        self.construction_start_calendar_year = self.ParameterDict[self.construction_start_calendar_year.Name] = (
+            intParameter(
+                "Construction Start Calendar Year",
+                DefaultValue=None,
+                AllowableRange=list(range(1900, 3001)),
+                UnitType=Units.NONE,
+                ToolTipText="Optional starting calendar year for the project cash flow profile (corresponding to the "
+                "first year in the cash flow table, i.e., the first construction year). When provided, a "
+                "Calendar year row is added directly below the Year row in the SAM cash flow "
+                "profile. SAM Single Owner PPA economic model only.",
+            )
         )
         self.EIR = self.ParameterDict[self.EIR.Name] = floatParameter(
             "Inflated Equity Interest Rate",
@@ -2907,7 +2947,10 @@ class Economics:
                     self.construction_capex_schedule,
                     self.bond_financing_start_year,
                     self.ritc_state_amount,
-                    self.debt_tenor
+                    self.debt_tenor,
+                    self.salvage_value_rate,
+                    self.construction_loan_upfront_fee,
+                    self.construction_start_calendar_year,
                 ]
                 for sam_em_only_param in sam_em_only_params:
                     if sam_em_only_param.Provided:

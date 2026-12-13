@@ -384,7 +384,7 @@ class EconomicsSamTestCase(BaseTestCase):
         def _sum(cf_row_name: str, abs_val: bool = False) -> float:
             return sum([abs(it) if abs_val else it for it in _floats(self._get_cash_flow_row(cy4_cf, cf_row_name))])
 
-        idc_sum = _sum('Debt interest payment [construction] ($)')
+        idc_sum = _sum('Capitalized interest [construction] ($)')
 
         cy4_idc = construction_years_4.result['CAPITAL COSTS (M$)']['Interest during construction']
         self.assertAlmostEqualWithinSigFigs(
@@ -518,6 +518,27 @@ class EconomicsSamTestCase(BaseTestCase):
         with self.assertRaises(RuntimeError):
             _get_result_(1)  # Bond financing start year is negative year indexed, so value must be less than 0
 
+    def test_construction_loan_upfront_fee_reduces_npv_and_irr(self):
+        def _get_result_(_params: dict[str, Any]) -> GeophiresXResult:
+            return GeophiresXClient().get_geophires_result(
+                ImmutableGeophiresInputParameters(
+                    from_file_path=self._get_test_file_path('../examples/example_SAM-single-owner-PPA-5.txt'),
+                    params=_params,
+                )
+            )
+
+        def _npv(_r: GeophiresXResult) -> float:
+            return _r.result['ECONOMIC PARAMETERS']['Project NPV']['value']
+
+        def _irr(_r: GeophiresXResult) -> float:
+            return _r.result['ECONOMIC PARAMETERS']['After-tax IRR']['value']
+
+        r_no_fee = _get_result_({})
+        r_fee = _get_result_({'Construction Loan Up-Front Fee': 0.05})
+
+        self.assertLess(_npv(r_fee), _npv(r_no_fee))
+        self.assertLess(_irr(r_fee), _irr(r_no_fee))
+
     def test_debt_tenor(self):
         def _debt_balance(params: dict) -> list[float]:
             r = self._get_result(params)
@@ -568,6 +589,36 @@ class EconomicsSamTestCase(BaseTestCase):
 
         with self.assertRaises(RuntimeError):
             self._get_result({'Depreciation Schedule': 3})
+
+    def test_salvage_value_rate(self):
+        def _final_year_salvage_usd(r: GeophiresXResult) -> float:
+            return self._get_cash_flow_row(r.result['SAM CASH FLOW PROFILE'], 'Salvage value ($)')[-1]
+
+        def _npv(r: GeophiresXResult) -> float:
+            return r.result['ECONOMIC PARAMETERS']['Project NPV']['value']
+
+        default_result = self._get_result({})
+        total_capex_usd = default_result.result['SUMMARY OF RESULTS']['Total CAPEX']['value'] * 1e6
+
+        # Default salvage value is 10% of total installed cost, credited in the final year
+        self.assertAlmostEqual(
+            0.1 * total_capex_usd, _final_year_salvage_usd(default_result), delta=0.001 * total_capex_usd
+        )
+
+        rate_50_pct_result = self._get_result({'Salvage Value Rate': 0.5})
+        self.assertAlmostEqual(
+            0.5 * total_capex_usd, _final_year_salvage_usd(rate_50_pct_result), delta=0.001 * total_capex_usd
+        )
+
+        no_salvage_result = self._get_result({'Salvage Value Rate': 0})
+        self.assertEqual(0, _final_year_salvage_usd(no_salvage_result))
+
+        self.assertLess(_npv(no_salvage_result), _npv(default_result))
+        self.assertLess(_npv(default_result), _npv(rate_50_pct_result))
+
+        with self.assertRaises(RuntimeError):
+            # Salvage Value Rate is only supported for SAM Economic Models
+            self._get_result({'Economic Model': 3, 'Salvage Value Rate': 0.2})
 
     def test_ppa_pricing_model(self):
         self.assertListEqual(
@@ -1534,6 +1585,94 @@ class EconomicsSamTestCase(BaseTestCase):
                 )
             )
         )
+
+    def test_construction_start_calendar_year_cash_flow_profile(self):
+        # Default (no Construction Start Calendar Year provided): row 1 is CONSTRUCTION
+        m_default = self._new_model(Path(self._egs_test_file_path()))
+        cf_default = m_default.economics.sam_economics_calculations.sam_cash_flow_profile
+        self.assertIsNone(cf_default[0][0])
+        self.assertEqual(cf_default[0][1], 'Year 0')
+        self.assertEqual(cf_default[1][0], 'CONSTRUCTION')
+
+        # Single construction year with Construction Start Calendar Year = 2026
+        m_single = self._new_model(
+            Path(self._egs_test_file_path()),
+            additional_params={'Construction Start Calendar Year': 2026},
+        )
+        cf_single = m_single.economics.sam_economics_calculations.sam_cash_flow_profile
+        self.assertIsNone(cf_single[0][0])
+        self.assertEqual(cf_single[0][1], 'Year 0')
+        self.assertEqual(cf_single[1][0], 'Calendar year')
+        self.assertEqual(len(cf_single[1]), len(cf_single[0]))
+        self.assertEqual(cf_single[1][1:4], ['2026', '2027', '2028'])
+        self.assertEqual(cf_single[1][-1], str(2026 + len(cf_single[0]) - 2))
+        self.assertEqual(cf_single[2], [''] * len(cf_single[0]))
+        self.assertEqual(cf_single[3][0], 'CONSTRUCTION')
+
+        # Economic metrics are identical with and without Construction Start Calendar Year
+        self.assertEqual(m_single.economics.ProjectNPV.value, m_default.economics.ProjectNPV.value)
+        self.assertEqual(m_single.economics.after_tax_irr.value, m_default.economics.after_tax_irr.value)
+        self.assertEqual(m_single.economics.LCOE.value, m_default.economics.LCOE.value)
+
+        # Assert directly on the Calendar year line in tabulated output (no thousands comma separators)
+        tabulated_output = get_sam_cash_flow_profile_tabulated_output(m_single)
+        calendar_lines = [line for line in tabulated_output.splitlines() if line.lstrip().startswith('Calendar year')]
+        self.assertEqual(len(calendar_lines), 1)
+        calendar_line_tokens = calendar_lines[0].split()
+        self.assertEqual(calendar_line_tokens[:5], ['Calendar', 'year', '2026', '2027', '2028'])
+        self.assertNotIn('2,026', calendar_lines[0])
+
+        # Multi-year construction (3 years: Year -2, Year -1, Year 0) with Construction Start Calendar Year = 2026
+        m_multi = self._new_model(
+            Path(self._egs_test_file_path()),
+            additional_params={'Construction Years': 3, 'Construction Start Calendar Year': 2026},
+        )
+        cf_multi = m_multi.economics.sam_economics_calculations.sam_cash_flow_profile
+        self.assertEqual(cf_multi[0][1:5], ['Year -2', 'Year -1', 'Year 0', 'Year 1'])
+        self.assertEqual(cf_multi[1][0], 'Calendar year')
+        self.assertEqual(cf_multi[1][1:5], ['2026', '2027', '2028', '2029'])
+        self.assertEqual(cf_multi[2], [''] * len(cf_multi[0]))
+        self.assertEqual(cf_multi[3][0], 'CONSTRUCTION')
+
+        # Round-trip test: .out -> GeophiresXResult -> as_csv()
+        client = GeophiresXClient()
+        res_default = client.get_geophires_result(
+            ImmutableGeophiresInputParameters(
+                from_file_path=Path(self._egs_test_file_path()),
+                params={'Economic Model': 5},
+            )
+        )
+        res_with_cal_year = client.get_geophires_result(
+            ImmutableGeophiresInputParameters(
+                from_file_path=Path(self._egs_test_file_path()),
+                params={'Economic Model': 5, 'Construction Start Calendar Year': 2026},
+            )
+        )
+        self.assertEqual(
+            res_with_cal_year.result['ECONOMIC PARAMETERS']['Project NPV']['value'],
+            res_default.result['ECONOMIC PARAMETERS']['Project NPV']['value'],
+        )
+        self.assertEqual(
+            res_with_cal_year.result['ECONOMIC PARAMETERS']['After-tax IRR']['value'],
+            res_default.result['ECONOMIC PARAMETERS']['After-tax IRR']['value'],
+        )
+        self.assertEqual(
+            res_with_cal_year.result['SUMMARY OF RESULTS']['Electricity breakeven price']['value'],
+            res_default.result['SUMMARY OF RESULTS']['Electricity breakeven price']['value'],
+        )
+
+        parsed_cf = res_with_cal_year.result['SAM CASH FLOW PROFILE']
+        self.assertIsNotNone(parsed_cf)
+        self.assertEqual(parsed_cf[1][0], 'Calendar year')
+        self.assertEqual(parsed_cf[1][1:4], ['2026', '2027', '2028'])
+
+        csv_text = res_with_cal_year.as_csv()
+        csv_calendar_rows = [
+            line.split(',') for line in csv_text.splitlines() if line.startswith('SAM CASH FLOW PROFILE,Calendar year,')
+        ]
+        self.assertEqual(len(csv_calendar_rows), len(parsed_cf[0]) - 1)
+        self.assertEqual(csv_calendar_rows[0], ['SAM CASH FLOW PROFILE', 'Calendar year', '0', '2026', ''])
+        self.assertEqual(csv_calendar_rows[1], ['SAM CASH FLOW PROFILE', 'Calendar year', '1', '2027', ''])
 
     @staticmethod
     def _new_model(

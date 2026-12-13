@@ -320,14 +320,12 @@ class SurfacePlantCoupledWellbore(SurfacePlant):
                 'operating point and the superhot-wellbore log notes.'
             )
 
-        cycle_path = f'{COUPLED_WELLBORE_PATH_PREFIX}{profile.timesteps[0].cycle}'
-        self.coupled_plant_path = [cycle_path] * len(profile.timesteps)
-        cycles = sorted({ts.cycle for ts in profile.timesteps if ts.cycle})
-        if len(cycles) > 1:
-            model.logger.warning(
-                f'The power cycle changes between {" and ".join(cycles)} over the plant lifetime as the '
-                f'wellhead state changes; the plant is costed as a {profile.timesteps[0].cycle} plant.'
-            )
+        # Each time step's own binary or flash cycle, so that, as under the other policies, the plant is costed as the
+        # cycle that serves most of the plant lifetime (calculate() warns when the cycle changes).
+        first_cycle = profile.timesteps[0].cycle
+        self.coupled_plant_path = [
+            f'{COUPLED_WELLBORE_PATH_PREFIX}{ts.cycle or first_cycle}' for ts in profile.timesteps
+        ]
 
         self.Availability.value = exergy_rate_MW / flow_rate_kgs
         self.ElectricityProduced.value = nprod * gross_power_MWe * derate

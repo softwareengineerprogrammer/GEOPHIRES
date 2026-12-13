@@ -4,10 +4,10 @@
 
 Simulation Metadata
 ----------------------
- GEOPHIRES Version: 3.14.1
- Simulation Date: 2026-06-18
- Simulation Time:  10:42
- Calculation Time:      1.819 sec
+ GEOPHIRES Version: 3.19.3
+ Simulation Date: 2026-10-17
+ Simulation Time:  09:38
+ Calculation Time:      1.789 sec
 
                            ***SUMMARY OF RESULTS***
 
@@ -134,6 +134,7 @@ Simulation Metadata
 
 
                            ***SURFACE EQUIPMENT SIMULATION RESULTS***
+
       Initial geofluid availability:                          0.19 MW/(kg/s)
       Maximum Total Electricity Generation:                 599.80 MW
       Average Total Electricity Generation:                 597.81 MW
@@ -242,7 +243,7 @@ Nominal capital expenditure [construction] ($)   	-35,041,575   	-69,404,845	-36
 Issuance of equity [construction] ($)            	35,041,575    	69,404,845 	110,086,109 	350,562,484   	324,943,768
 Issuance of debt [construction] ($)              	0             	0          	256,867,589 	817,979,128   	758,202,125
 Debt balance [construction] ($)                  	0             	0          	256,867,589 	1,101,817,814 	1,975,710,809
-Debt interest payment [construction] ($)         	0             	0          	0           	26,971,097    	115,690,870
+Capitalized interest [construction] ($)          	0             	0          	0           	26,971,097    	115,690,870
 
 Installed cost [construction] ($)                	-35,041,575   	-69,404,845	-366,953,698	-1,195,512,709	-1,198,836,763
 After-tax net cash flow [construction] ($)       	-35,041,575   	-69,404,845	-110,086,109	-350,562,484  	-324,943,768

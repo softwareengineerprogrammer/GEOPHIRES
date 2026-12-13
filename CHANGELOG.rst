@@ -5,6 +5,20 @@ Changelog
 GEOPHIRES v3 (2023-2026)
 ------------------------
 
+3.21
+^^^^
+
+3.21.5: `Speed up Multiple Parallel Fractures reservoir model (Reservoir Model 1) by computing Stehfest weights once per run <https://github.com/NREL/GEOPHIRES-X/pull/562>`__ | `release <https://github.com/NREL/GEOPHIRES-X/releases/tag/v3.21.5>`__
+
+3.21.2: `Add optional Calendar Year parameter for SAM-EM cash flow profile <https://github.com/NatLabRockies/GEOPHIRES-X/pull/546>`__; `Warn if non-boolean value given for boolean parameter <https://github.com/NatLabRockies/GEOPHIRES-X/pull/547>`__ | `release <https://github.com/NREL/GEOPHIRES-X/releases/tag/v3.21.2>`__
+
+3.21: `Rename Debt interest payment [construction] cash flow row to Capitalized interest [construction] <https://github.com/NatLabRockies/GEOPHIRES-X/pull/542>`__; `Construction Loan Up-Front Fee <https://github.com/NatLabRockies/GEOPHIRES-X/pull/540>`__ | `release <https://github.com/NREL/GEOPHIRES-X/releases/tag/v3.21.0>`__ | **Changed:** The SAM Economic Models construction cash flow row ``Debt interest payment [construction] ($)`` has been renamed ``Capitalized interest [construction] ($)``, since it is interest capitalized into the debt balance and installed cost, not a cash payment. Code that reads cash flow rows by name must use the new name. See `the tracking issue <https://github.com/NatLabRockies/GEOPHIRES-X/issues/529>`__ for details. The new ``Construction Loan Up-Front Fee`` parameter's fee is paid by equity during construction (``Construction loan up-front fee [construction] ($)``) and capitalized into installed cost.
+
+3.20
+^^^^
+
+3.20: `Fervo_Project_Cape-7 (500 MW EGS) and Fervo_Project_Cape-8 (100 MW) public release; Redrilling Learning Rate; Salvage Value Rate <https://github.com/NREL/GEOPHIRES-X/pull/535>`__ | `release <https://github.com/NREL/GEOPHIRES-X/releases/tag/v3.20.1>`__ | **Changed:** SAM Economic Models default salvage value rate has been updated from 0.5 to 0.1.
+
 3.19
 ^^^^
 

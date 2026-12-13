@@ -2025,6 +2025,15 @@
       "minimum": 0.0,
       "maximum": 1.0
     },
+    "Construction Loan Up-Front Fee": {
+      "description": "Construction loan up-front fee as a fraction of each construction year's debt draw (Issuance of debt [construction]). The fee is charged on each year's construction debt draw, paid by equity in that year, and capitalized into installed cost. This is a simplification: real up-front fees are typically charged on the full loan commitment at financial close. SAM Economic Models only.",
+      "type": "number",
+      "units": "",
+      "category": "Economics",
+      "default": 0.0,
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
     "Debt Tenor": {
       "description": "Number of years over which debt is repaid (for debt/loans), counted from the Commercial Operation Date (COD; Year 1). Construction years are not counted: debt drawn during construction, including capitalized interest during construction, is effectively refinanced as term debt at COD and repaid in level annual payments over this tenor. Defaults to Plant Lifetime if not provided, and may not exceed it. SAM Single Owner PPA economic model only.",
       "type": "integer",
@@ -2054,6 +2063,24 @@
           "int_value": 2
         }
       ]
+    },
+    "Salvage Value Rate": {
+      "description": "Net pre-tax salvage value at the end of the plant lifetime, as a fraction of total installed cost, credited as revenue in the final year. Decommissioning costs (such as well plugging and abandonment and site restoration) are not modeled separately, so this value should be net of them. SAM Single Owner PPA economic model only.",
+      "type": "number",
+      "units": "",
+      "category": "Economics",
+      "default": 0.1,
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "Construction Start Calendar Year": {
+      "description": "Optional starting calendar year for the project cash flow profile (corresponding to the first year in the cash flow table, i.e., the first construction year). When provided, a Calendar year row is added directly below the Year row in the SAM cash flow profile. SAM Single Owner PPA economic model only.",
+      "type": "integer",
+      "units": null,
+      "category": "Economics",
+      "default": null,
+      "minimum": 1900,
+      "maximum": 3000
     },
     "Inflated Equity Interest Rate": {
       "description": "Inflated equity interest rate (see docs)",

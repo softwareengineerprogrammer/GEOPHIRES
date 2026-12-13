@@ -131,7 +131,14 @@ temperature that is iterated:
 
 1. Start from the reservoir temperature.
 2. After each pass, set the temperature to the feedzone temperature.
-3. Stop when successive temperatures differ by less than 1 °C, or after at most three passes.
+3. Stop when successive temperatures differ by less than 1 °C.
+
+A pass uses properties at a temperature the iteration has not yet cooled to. At high flow, where the uncooled `ρ/μ` is
+much lower than at the feedzone, a pass can overshoot to `P_bh` ≤ 0, and the passes can oscillate between a hot,
+low-pressure state and a cool, high-pressure one. When a pass overshoots, or three passes have not converged, the state
+the passes converge to is found directly: the root of `P_res − ΔP_res(T_fz(P_bh)) − P_bh` between 0.5 MPa and `P_res`.
+If there is none, the flow is beyond the inflow capacity and the state fails. When the passes converge, their state is
+used as is. See K4.
 
 The properties are therefore evaluated at a mixed state, (far-field pressure, feedzone temperature). The package
 documents that this underpredicts the drawdown by about 10–15 % at 4 MPa drawdown and 30–40 % at 8 MPa under IDDP-1
@@ -514,7 +521,7 @@ heat.
 Cost for Power Plant for Electricity Generation is given.
 
 - Under correlation-first and best-output, the path that serves the most time steps sets the cost.
-- Under cycle-only, the cycle of the _first_ time step does (K11).
+- Under cycle-only, the cycle (binary or flash) that serves the most time steps does (K11).
 
 **With a conventional plant.** The coupled wellbore model can also feed a conventional GEOPHIRES plant (Power Plant
 Type 1–9). That plant then sees only the wellhead temperature, and its correlations assume liquid water. GEOPHIRES
@@ -586,14 +593,14 @@ percent; **medium** matters in some regimes; **low** is a numerical or reporting
 | K1 | Power cycle | _Verified._ The wet-stage turbine equation (`power_cycle._dipippo_outlet_enthalpy`) is not DiPippo's Eq. 5.15, which its docstring quotes. For saturated steam at 1 MPa expanded to 10 kPa, the code gives 466.5 kJ/kg (effective efficiency 0.674, exit quality 0.886). Eq. 5.15, which a direct fixed-point solution of the Baumann rule reproduces exactly, gives 545.0 kJ/kg (0.788, 0.853). The wet-stage work is therefore about 14 % low. This affects every coupled-wellbore cycle result and the steam term of the wet double flash. The package's tested Baumann helper is not called by production code. | high |
 | K2 | Wellbore | _Verified._ Choked flow is detected as velocity > sound speed, and the sound speed is undefined (NaN) for two-phase states, so choking is never detected in two-phase flow. Detection only sets a flag; it does not fail the state. | medium |
 | K3 | Numerics | _Verified._ The march loop runs from the feedzone to depth 0 inclusive and stores post-step pressure and enthalpy against pre-step depth. It integrates `depth + Δz`, and the stored wellhead temperature lags the stored wellhead pressure and enthalpy by one step (10 m). | low |
-| K4 | Inflow | Darcy properties are evaluated at (far-field pressure, feedzone temperature), with at most three passes and no convergence report. The package documents this as underpredicting drawdown by 30–40 % at 8 MPa drawdown. | medium |
+| K4 | Inflow | Darcy properties are evaluated at (far-field pressure, feedzone temperature). The package documents this as underpredicting drawdown by 30–40 % at 8 MPa drawdown. _Fixed:_ near the overshoot the passes oscillated, and the third pass could stop far from the state they oscillate around (5.2 MPa instead of 9.0 MPa at 20 MPa, 450 °C and 37 kg/s). A first pass that overshot to `P_bh` ≤ 0 failed the state. Both cases now solve for that state directly (2.1). | medium |
 | K5 | Wellbore | No acceleration term in the momentum equation; homogeneous no-slip two-phase flow; mixture-property friction factor with no two-phase multiplier. | medium |
 | K6 | Wellbore | Heat loss has a constant `U` and a static geotherm, with no Ramey-type time dependence, although the GEOPHIRES alternative is Ramey's transient model. | medium |
 | K7 | Coupling | One flow rate per well for the whole lifetime. The wellhead pressure declines instead, e.g. SHR-5 from 21.5 to 3.8 MPa; an operator would choke back or re-optimize. | medium |
 | K8 | Coupling | Between solve points, power is interpolated linearly while the phase and cycle labels come from the nearest solve. Across a binary/flash or phase transition, the interpolated power blends two cycles. | low |
 | K9 | Plant | The parasitic load derates only the gross paths. Whether GEOPHIRES's correlations are net of in-plant parasitics (fans, feed pumps) is asserted in the module but not in their source. | high |
 | K10 | Plant | The wet double flash expands the steam fraction from the full wellhead pressure (3–20 MPa) with no exit-moisture limit, so exit quality falls to 0.72–0.83 at 7–20 MPa. It is costed as one double-flash plant, with no high-pressure steam turbine premium. Output is barely affected; the plant as drawn is not buildable. | medium |
-| K11 | Plant | Under cycle-only, the plant is costed by the cycle of the first time step, whereas the module documentation says the path serving most of the lifetime. | low |
+| K11 | Plant | _Fixed._ Under cycle-only, the plant was costed by the cycle of the first time step, whereas the module documentation says the path serving most of the lifetime. It is now costed by that path, as under the other policies. | low |
 | K12 | Pump | The pumped wellhead target (`P_sat(T_intake)` + margin) is independent of the self-flow floor. A well below the floor can be "pumped" with ΔP = 0 and still deliver below the floor. | low |
 | K13 | Pump | The envelope (1500 m, 250 °C) represents an electric submersible pump; the pump is costed with GEOPHIRES's generic production pump correlation. | medium |
 | K14 | Fluid | Pure water: no non-condensable gas, salinity, silica scaling or corrosion. | medium |

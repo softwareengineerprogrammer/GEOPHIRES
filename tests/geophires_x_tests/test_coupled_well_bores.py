@@ -622,8 +622,10 @@ class CoupledWellBoresTestCase(BaseTestCase):
         return model
 
     def _plant_on(self, model: Model, **fields) -> SurfacePlantCoupledWellbore:
+        return self._plant_on_profile(model, _synthetic_profile(model.reserv.timevector.value, **fields))
+
+    def _plant_on_profile(self, model: Model, profile) -> SurfacePlantCoupledWellbore:
         wellbores = model.wellbores
-        profile = _synthetic_profile(model.reserv.timevector.value, **fields)
         wellbores.coupled_profile = profile
         wellbores.prodwellflowrate.value = 60.0
         wellbores.ProducedTemperature.value = np.array(profile.production_temperature_C)
@@ -783,6 +785,19 @@ class CoupledWellBoresTestCase(BaseTestCase):
         self.assertTrue(plant.coupled_cycle_is_flash)
         with self.assertRaises(RuntimeError):
             self._plant_on(model, power_MWe=float('nan'))
+
+    @unittest.skipUnless(SUPERHOT_WELLBORE_AVAILABLE, 'superhot-wellbore is not installed')
+    def test_cycle_only_policy_costs_the_plant_as_its_majority_lifetime_cycle(self):
+        # K11: binary at the first time step and flash after it is costed as the flash plant that serves most of the
+        # lifetime, as under the other policies, not as the first time step's binary plant.
+        model = self._plant_model('cycle-only')
+        profile = _synthetic_profile(model.reserv.timevector.value, cycle='flash')
+        profile.timesteps[0].cycle = 'binary'
+        plant = self._plant_on_profile(model, profile)
+        self.assertEqual(plant.coupled_plant_path[0], 'coupled_wellbore_binary')
+        self.assertEqual(set(plant.coupled_plant_path[1:]), {'coupled_wellbore_flash'})
+        self.assertEqual(plant.coupled_cost_plant_type, PlantType.SINGLE_FLASH)
+        self.assertEqual(plant.coupled_power_cycle.value, 'binary, flash')
 
     def test_plant_path_cost_mapping(self):
         self.assertEqual(PLANT_PATH_COST_TYPES['correlation_orc'], PlantType.SUPER_CRITICAL_ORC)
