@@ -426,8 +426,8 @@ class SurfacePlantCoupledWellbore(SurfacePlant):
             return A_df * etau_df * nprod * flow_rate_kgs, A_df
 
         # TODO: the steam fraction is expanded from the full wellhead pressure without the exit-moisture limit of
-        # geothermal practice (x >= 0.85): from 7-20 MPa the turbine exit quality is 0.83-0.72. A real plant would admit
-        # at ~3-4 MPa, which gives about the same specific work here (~0.56 MJ/kg of steam), so the output is barely
+        # geothermal practice (x >= 0.85): from 7-20 MPa the turbine exit quality is 0.78-0.67. A real plant would admit
+        # at ~3-4 MPa, which gives about the same specific work here (~0.67 MJ/kg of steam), so the output is barely
         # affected; the plant as drawn is just not buildable. See also the PLANT_PATH_COST_TYPES TODO.
         # wet double flash: the double-flash correlation on the separated liquid at the saturation temperature of the
         # wellhead pressure, plus the dry-steam turbine work of the steam fraction.
