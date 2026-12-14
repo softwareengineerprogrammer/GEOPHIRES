@@ -72,7 +72,7 @@ the same reservoir decline) reuse the wellbore solution from a small in-process 
 
 superhot-wellbore is an optional dependency. Install it with::
 
-    pip install git+https://github.com/softwareengineerprogrammer/superhot-wellbore.git@geophires-client
+    pip install git+https://github.com/softwareengineerprogrammer/superhot-wellbore.git@v1.1.0
 
 Reference: Scott, S.W. (2026), Thermo-hydraulic drivers of superhot geothermal well performance, Geothermics, 141,
 103784. https://doi.org/10.1016/j.geothermics.2026.103784
@@ -113,9 +113,13 @@ COUPLED_WELLBORE_MODEL_LABEL = (
     f'({ProductionWellboreModel.COUPLED_INFLOW_WELLBORE.value})'
 )
 
+SUPERHOT_WELLBORE_RELEASE = 'v1.1.0'
+"""The superhot-wellbore release tag that GEOPHIRES depends on (setup.py) and that the example outputs were made with."""
+
 SUPERHOT_WELLBORE_INSTALL_HINT = (
     f'{COUPLED_WELLBORE_MODEL_LABEL} requires the superhot-wellbore package, which is not installed. Install it '
-    'with: pip install git+https://github.com/softwareengineerprogrammer/superhot-wellbore.git@geophires-client'
+    'with: pip install '
+    f'git+https://github.com/softwareengineerprogrammer/superhot-wellbore.git@{SUPERHOT_WELLBORE_RELEASE}'
 )
 
 DEFAULT_TARGET_WELLHEAD_PRESSURE_MPA = 10.0

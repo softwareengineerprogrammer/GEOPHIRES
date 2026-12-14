@@ -163,6 +163,19 @@ class CoupledWellBoresTestCase(BaseTestCase):
 
         self.assertIn('pip install', str(cm.exception))
 
+    def test_superhot_wellbore_release_is_named_consistently(self):
+        """setup.py, the installation hint and the documentation all name the same superhot-wellbore release tag."""
+        from geophires_x.CoupledWellBores import SUPERHOT_WELLBORE_RELEASE
+
+        repo = Path(__file__).resolve().parents[2]
+        self.assertRegex(SUPERHOT_WELLBORE_RELEASE, r'^v\d+\.\d+\.\d+$')
+        pinned = f'superhot-wellbore/@{SUPERHOT_WELLBORE_RELEASE}#egg=superhot-wellbore'
+        self.assertIn(pinned, (repo / 'setup.py').read_text(encoding='utf-8'))
+        install = f'superhot-wellbore.git@{SUPERHOT_WELLBORE_RELEASE}'
+        self.assertIn(install, SUPERHOT_WELLBORE_INSTALL_HINT)
+        self.assertIn(install, coupled_well_bores_module.__doc__)
+        self.assertIn(install, (repo / 'docs' / 'Coupled-Wellbore-Model.md').read_text(encoding='utf-8'))
+
     @unittest.skipUnless(SUPERHOT_WELLBORE_AVAILABLE, 'superhot-wellbore is not installed')
     def test_example_couples_gringarten_and_superhot_wellbore(self):
         model = self._model()

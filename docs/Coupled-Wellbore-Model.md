@@ -86,7 +86,7 @@ The model requires the superhot-wellbore package, which the GEOPHIRES installati
 separately:
 
 ```
-pip install git+https://github.com/softwareengineerprogrammer/superhot-wellbore.git@geophires-client
+pip install git+https://github.com/softwareengineerprogrammer/superhot-wellbore.git@v1.1.0
 ```
 
 ### What changes compared with the standard wellbore model
