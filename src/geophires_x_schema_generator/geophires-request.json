@@ -730,7 +730,7 @@
       "maximum": 30.0
     },
     "Production Wellbore Model": {
-      "description": "0: Constant Temperature Drop; 1: Ramey; 2: Coupled Inflow-Wellbore. Supersedes Ramey Production Wellbore Model, which is retained for backwards compatibility and takes effect when this parameter is not given. 0 applies Production Wellbore Temperature Drop. 2 solves the reservoir inflow and the wellbore together, so that the production flow rate, wellhead pressure and wellhead phase are results rather than inputs; it requires the superhot-wellbore package and is configured by the Coupled Wellbore parameters.",
+      "description": "0: Constant Temperature Drop; 1: Ramey; 2: Coupled Inflow-Wellbore. Supersedes Ramey Production Wellbore Model, which is retained for backwards compatibility and takes effect when this parameter is not given. 0 applies Production Wellbore Temperature Drop. 2 (beta) solves the reservoir inflow and the wellbore together, so that the production flow rate, wellhead pressure and wellhead phase are results rather than inputs; it requires the superhot-wellbore package and is configured by the Coupled Wellbore parameters.",
       "type": "integer",
       "units": null,
       "category": "Well Bores",
@@ -1326,7 +1326,7 @@
       ]
     },
     "Power Plant Type": {
-      "description": "Specify the type of physical plant. 1: Subcritical ORC; 2: Supercritical ORC; 3: Single-Flash; 4: Double-Flash; 5: Absorption Chiller; 6: Heat Pump; 7: District Heating; 8: Reservoir Thermal Energy Storage; 9: Industrial; 10: Coupled Wellbore Power Cycle",
+      "description": "Specify the type of physical plant. 1: Subcritical ORC; 2: Supercritical ORC; 3: Single-Flash; 4: Double-Flash; 5: Absorption Chiller; 6: Heat Pump; 7: District Heating; 8: Reservoir Thermal Energy Storage; 9: Industrial; 10: Coupled Wellbore Power Cycle. 10 is in beta and requires Production Wellbore Model 2 (Coupled Inflow-Wellbore).",
       "type": "integer",
       "units": null,
       "category": "Surface Plant",

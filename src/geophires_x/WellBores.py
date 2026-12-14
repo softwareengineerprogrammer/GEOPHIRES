@@ -796,7 +796,7 @@ class WellBores:
             + '. Supersedes Ramey Production Wellbore Model, which is retained for backwards compatibility and takes '
             'effect when this parameter is not given. '
             f'{ProductionWellboreModel.CONSTANT_TEMPERATURE_DROP.int_value} applies Production Wellbore Temperature '
-            f'Drop. {ProductionWellboreModel.COUPLED_INFLOW_WELLBORE.int_value} solves the reservoir inflow and the '
+            f'Drop. {ProductionWellboreModel.COUPLED_INFLOW_WELLBORE.int_value} (beta) solves the reservoir inflow and the '
             'wellbore together, so that the production flow rate, wellhead pressure and wellhead phase are results '
             'rather than inputs; it requires the superhot-wellbore package and is configured by the Coupled Wellbore '
             'parameters.',

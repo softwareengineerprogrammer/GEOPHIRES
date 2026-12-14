@@ -1,10 +1,11 @@
-# Coupled Inflow-Wellbore Model
+# Coupled Inflow-Wellbore Model (beta)
 
 _Production Wellbore Model 2 (Coupled Inflow-Wellbore) and Power Plant Type 10 (Coupled Wellbore Power Cycle)_
 
-> **Status: draft for subject-matter-expert review.** This page documents the model as implemented, including its
-> idealizations and the issues found while documenting it. Section 8 lists the questions we would most like reviewers to
-> answer. The first two parts of the [Reviewer guide](#reviewer-guide) say how to respond.
+> **Status: beta.** The model and its results may change between GEOPHIRES releases while subject-matter experts review
+> it. This page is a draft for that review. It documents the model as implemented, including its idealizations and the
+> issues found while documenting it. Section 8 lists the questions we would most like reviewers to answer. The first two
+> parts of the [Reviewer guide](#reviewer-guide) say how to respond.
 
 GEOPHIRES normally treats a production well in three separate steps:
 

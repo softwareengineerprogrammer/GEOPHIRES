@@ -5,9 +5,9 @@
 Simulation Metadata
 ----------------------
  GEOPHIRES Version: 3.21.5
- Simulation Date: 2026-12-13
- Simulation Time:  11:12
- Calculation Time:     13.377 sec
+ Simulation Date: 2026-12-14
+ Simulation Time:  09:13
+ Calculation Time:     10.680 sec
 
                            ***SUMMARY OF RESULTS***
 
@@ -90,7 +90,7 @@ Simulation Metadata
       Minimum Production Temperature:                       317.1 degC
       Initial Production Temperature:                       319.3 degC
       Average Reservoir Heat Extraction:                    690.90 MW
-      Production Wellbore Model = Coupled Inflow-Wellbore Model
+      Production Wellbore Model = Coupled Inflow-Wellbore Model (beta)
       Average Production Well Temperature Drop:             129.0 degC
       Wellhead Fluid Phase:                                   single_phase_vapor, two_phase
       Production Well Self-Flowing Fraction:                       100.0 %

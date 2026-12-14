@@ -118,7 +118,7 @@ GEOPHIRES has a variety of different reservoir models including
 (8) Slender Body Theory (SBT);
 (9) Cylindrical.
 
-The production wellbore can be modeled with Ramey's model, a constant temperature drop, or the coupled
+The production wellbore can be modeled with Ramey's model, a constant temperature drop, or (in beta) the coupled
 radial-inflow and thermohydraulic wellbore model of the optional
 `superhot-wellbore <https://github.com/softwareengineerprogrammer/superhot-wellbore>`__ package (Scott, 2026),
 which pairs with any of the reservoir models above
@@ -126,7 +126,7 @@ which pairs with any of the reservoir models above
 
 GEOPHIRES can simulate three different end-uses of the geothermal heat: (1)
 direct-use heat (e.g. for industrial processing heating or residential space heating);
-(2) electricity (with subcritical ORC, supercritical ORC, single-flash, double-flash, or coupled wellbore power cycle plant);
+(2) electricity (with subcritical ORC, supercritical ORC, single-flash, double-flash, or coupled wellbore power cycle plant, in beta);
 (3) co-generation of heat and electricity. The co-generation option considers bottoming
 cycle, topping cycle, and parallel cycle.
 
