@@ -39,7 +39,7 @@ history; the coupled model provides everything between the far field and the wel
 ## Reviewer guide
 
 **How to respond.** Comment on the pull request or send notes, citing the question IDs in section 8 (R1–R14) and the
-known-issue IDs in section 7 (K1–K20). Each question states what the model assumes now and what we would change
+known-issue IDs in section 7 (K1–K22). Each question states what the model assumes now and what we would change
 depending on the answer.
 
 **Where to focus by expertise:**
@@ -101,7 +101,8 @@ pip install git+https://github.com/softwareengineerprogrammer/superhot-wellbore.
 | Production pumping | productivity-index pump model: the pump is set deep enough to keep the produced fluid liquid | pump only where the well cannot self-flow; its depth comes from the liquid column in the well (2.3) |
 | Wellhead state | temperature | pressure, temperature, specific enthalpy, phase, steam quality |
 | Power plant | correlations in temperature for liquid water | Power Plant Type 10: a cycle analysis in (P, h), or correlations chosen by wellhead phase (4) |
-| Injection wells, reservoir model, economics | unchanged | unchanged |
+| Heat taken from the rock | one heat capacity of liquid water, at a temperature between injection and rock | the water's enthalpy gain from injection to rock temperature, as in the well and the plant (3.2) |
+| Injection wells, economics | unchanged | unchanged |
 
 ## 2 Physical model
 
@@ -319,8 +320,8 @@ _Figure 4. Pressure and temperature along the three example wells at their first
 solved states. The shaded bands are two-phase. Details:_
 
 - _SHR-4 enters the well as superheated steam and stays vapor to the wellhead. By the end of its redrilling period
-  (17 years, 407 °C far field) the fluid flashes at the sandface, so the whole column is two-phase._
-- _SHR-5 enters the well supercritical. By year 25 (290 °C far field) it flashes in the upper 840 m._
+  (11 years, 407 °C far field) the fluid flashes at the sandface, so the whole column is two-phase._
+- _SHR-5 enters the well supercritical. By year 25 (276 °C far field) it flashes in the upper 780 m._
 - _SHR-6 cannot lift 60 kg/s from 5.1 km on its own and is pumped from 600 m. The pump appears as the pressure step._
 
 _The formation temperature (grey) is the static geotherm used for heat loss._
@@ -364,6 +365,16 @@ These parameters are switched off, with a warning where the user set them:
 A conventional Power Plant Type used with the coupled model also requires Plant Outlet Pressure, because the
 injection pumps are sized from it.
 
+**Reservoir heat balance.** The thermal reservoir models need one heat capacity for the water that cools the rock. With
+this wellbore model it is the average between injection and rock temperature at the far-field pressure:
+
+`c_p = [h(T_rock, P_res,0) − h(T_inj, P_res,0)] / (T_rock − T_inj)`
+
+where `T_inj` includes the Injection Wellbore Temperature Gain. Until the produced water starts to cool, the rock then
+gives up the same heat per kilogram as the well carries away. The value is still a constant, so it sets the total heat
+but not how the cooling is spread over time (K22). With other wellbore models, GEOPHIRES uses the heat capacity of liquid water at one temperature,
+0.55 `T_inj` + 0.45 `T_rock` (K21).
+
 ### 3.3 Coupled Wellbore parameters
 
 | Parameter | Default | Meaning |
@@ -396,7 +407,7 @@ point is set in one of three ways:
   production.
 
 **After the start.** The flow rate is held, and the wellhead pressure responds to the reservoir decline. SHR-5 shows
-this: its wellhead pressure falls from 21.6 to 3.7 MPa over 25 years. Holding the flow rather than the wellhead
+this: its wellhead pressure falls from 21.6 to 2.9 MPa over 25 years. Holding the flow rather than the wellhead
 pressure is a GEOPHIRES structural constraint; see R12.
 
 **Effective productivity index.** Because Darcy properties are evaluated at the flowing state (2.1), the solved well's
@@ -437,7 +448,7 @@ reuses solved histories.
 _Figure 6. Far-field, feedzone and wellhead temperatures, wellhead pressure and plant output of the example wells.
 Open markers are solved states; lines between them are interpolated._
 
-- _SHR-4 is redrilled at 17 years. Its far-field temperature drops sharply between the third and fourth solves, which
+- _SHR-4 is redrilled at 11 and 23 years. Its far-field temperature drops sharply before each redrill, which
   linear interpolation of the wellhead response cannot follow. This illustrates why the number of solve points matters
   (R14)._
 - _The plant-output shading shows the cycle that served each time step._
@@ -540,15 +551,15 @@ warns when the plant entering temperature exceeds the critical temperature.
 
 | | SHR-4 | SHR-5 | SHR-6 |
 |---|---|---|---|
-| Setting | 100 MWe-class superhot EGS modeled on Cape Station Phase I | Newberry NOAK scenario (SHR-3 with the coupled model) | 200 °C cell of the CATF SHR analysis, pumped |
+| Setting | 100 MWe-class superhot EGS modeled on Cape Station Phase I | Newberry NOAK scenario (SHR-3 with the coupled model and longer laterals) | 200 °C cell of the CATF SHR analysis, pumped |
 | Reservoir | 450 °C, 30 MPa at 3.5 km; Gringarten | 450 °C at 4 km; Gringarten | 200 °C at 5.12 km; Gringarten |
 | Operating point | 10 MPa target → 71.4 kg/s per well | 60 kg/s prescribed | 60 kg/s prescribed |
 | Initial wellhead | 10.15 MPa, 319 °C, 2770 kJ/kg (vapor, 48 kJ/kg superheat) | 21.6 MPa, 391 °C, 2675 kJ/kg (vapor) | 1.65 MPa, 191 °C, liquid |
 | Pump | none (self-flowing 100 %) | none | 600 m, 0.44 MW per well |
 | Plant policy / path | cycle-only / coupled-wellbore flash | cycle-only / binary, then flash | correlation-first / ORC correlation |
-| Wells, redrilling | 4 production, 1 redrill | 2 production, none | 12 production, 1 redrill |
-| Average net electricity | 134.8 MW | 57.1 MW | 43.1 MW |
-| LCOE | 4.87 ¢/kWh | 6.60 ¢/kWh | 23.10 ¢/kWh |
+| Wells, redrilling | 4 production, 2 redrills | 2 production, none | 12 production, 1 redrill |
+| Average net electricity | 134.0 MW | 56.4 MW | 43.1 MW |
+| LCOE | 5.14 ¢/kWh | 6.85 ¢/kWh | 23.11 ¢/kWh |
 
 Run them with `python -m geophires_x tests/examples/example_SHR-4.txt` (and likewise for SHR-5 and SHR-6). Each takes
 tens of seconds to a few minutes.
@@ -609,7 +620,7 @@ percent; **medium** matters in some regimes; **low** is a numerical or reporting
 | K4 | Inflow | Darcy properties are evaluated at (far-field pressure, feedzone temperature). The package documents this as underpredicting drawdown by 30–40 % at 8 MPa drawdown. _Fixed:_ near the overshoot the passes oscillated, and the third pass could stop far from the state they oscillate around (5.2 MPa instead of 9.0 MPa at 20 MPa, 450 °C and 37 kg/s). A first pass that overshot to `P_bh` ≤ 0 failed the state. Both cases now solve for that state directly (2.1). | medium |
 | K5 | Wellbore | No acceleration term in the momentum equation; homogeneous no-slip two-phase flow; mixture-property friction factor with no two-phase multiplier. | medium |
 | K6 | Wellbore | Heat loss has a constant `U` and a static geotherm, with no Ramey-type time dependence, although the GEOPHIRES alternative is Ramey's transient model. | medium |
-| K7 | Coupling | One flow rate per well for the whole lifetime. The wellhead pressure declines instead, e.g. SHR-5 from 21.6 to 3.7 MPa; an operator would choke back or re-optimize. | medium |
+| K7 | Coupling | One flow rate per well for the whole lifetime. The wellhead pressure declines instead, e.g. SHR-5 from 21.6 to 2.9 MPa; an operator would choke back or re-optimize. | medium |
 | K8 | Coupling | Between solve points, power is interpolated linearly while the phase and cycle labels come from the nearest solve. Across a binary/flash or phase transition, the interpolated power blends two cycles. | low |
 | K9 | Plant | The parasitic load derates only the gross paths. Whether GEOPHIRES's correlations are net of in-plant parasitics (fans, feed pumps) is asserted in the module but not in their source. | high |
 | K10 | Plant | The wet double flash expands the steam fraction from the full wellhead pressure (3–20 MPa) with no exit-moisture limit, so exit quality falls to 0.67–0.78 at 7–20 MPa. It is costed as one double-flash plant, with no high-pressure steam turbine premium. Output is barely affected; the plant as drawn is not buildable. | medium |
@@ -623,6 +634,8 @@ percent; **medium** matters in some regimes; **low** is a numerical or reporting
 | K18 | Plant | The dense-supercritical boundary (`h < 2084 kJ/kg`) and the cycle's binary selection (`h ≥ 2084 + 50 kJ/kg`) differ by the 50 kJ/kg margin above the critical pressure. States between them go to the fixed-pressure flash cycle under cycle-only. | low |
 | K19 | Power cycle | Binary cycle: water working fluid at a fixed 1 MPa, hot-end pinch only, no feed-pump work. Flash cycle: fixed 1 MPa separator, brine discarded, fails below 1 MPa wellhead pressure. | medium |
 | K20 | Power cycle | _Fixed._ Cycle selection sends superheated wellheads below about 0.68 MPa to the binary cycle, although they are too cold to boil its working fluid at 1 MPa. The turbine model was then fed liquid and reported power, e.g. 1.74 MW for a 0.3 MPa wellhead at 10 kg/s. The cycle now fails for them (2.4). GEOPHIRES then stops with an error under cycle-only and correlation-first, and best-output takes another admissible plant path. | low |
+| K21 | Coupling | _Verified and fixed._ The reservoir model cooled the rock by one heat capacity of liquid water, taken between the injection and rock temperatures, while the well and the plant used steam-table enthalpy. In the hottest, steepest-gradient cells of the CATF SHR analysis the rock gave up about 18 % less heat than the well carried away at 400 °C and about 29 % less at 450 °C (under 2 % at 250 °C), so it cooled too slowly. The reservoir now uses the water's enthalpy gain (3.2). In SHR-4 this moves the first redrill from 17 to 11 years and adds a second one. | high |
+| K22 | Coupling | The Multiple Parallel Fractures model (Gringarten) assumes a constant water heat capacity. The real one rises steeply near the pseudo-critical temperature, so the produced water starts to cool earlier, and cools more gradually, than the model predicts. A numerical solution of the same fractures with steam-table enthalpy, for a 400 °C well at 3.7 km (31 MPa), gives a first 1 °C of cooling after about 4 years instead of 14, and 16 °C colder water by year 10. At 300 °C and below the difference is small. Maximum Drawdown set to a small value therefore triggers too late for hot reservoirs near the critical pressure. | high |
 
 ## 8 Questions for reviewers
 

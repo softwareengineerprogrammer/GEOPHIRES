@@ -121,6 +121,39 @@ class CoupledWellBoresTestCase(BaseTestCase):
 
         return model
 
+    @unittest.skipUnless(SUPERHOT_WELLBORE_AVAILABLE, 'superhot-wellbore is not installed')
+    def test_reservoir_gives_up_the_heat_the_well_carries_away(self):
+        """The heat per kilogram taken from the rock equals the enthalpy gain the coupled wellbore starts from."""
+        for trock_gradient in (40, 107):
+            with self.subTest(gradient=trock_gradient):
+                model = self._model(
+                    {'Gradient 1': trock_gradient, 'Reservoir Depth': 360 / trock_gradient, **_FAST_SOLVE}
+                )
+                initial = model.wellbores.coupled_profile.initial
+                t_injection_c = model.wellbores.Tinj.value
+                h_injection_kj_per_kg = (
+                    CP.PropsSI('H', 'T', t_injection_c + 273.15, 'P', initial.P_reservoir_MPa * 1e6, 'Water') / 1000.0
+                )
+
+                reservoir_heat = model.reserv.cpwater.value * (model.reserv.Trock.value - t_injection_c) / 1000.0
+                well_heat = initial.h_feedzone_MJkg * 1000.0 - h_injection_kj_per_kg
+                self.assertAlmostEqual(well_heat, reservoir_heat, delta=0.002 * well_heat)
+
+    def test_other_wellbore_models_keep_the_reservoir_heat_capacity(self):
+        """Ramey's model leaves the reservoir model's single-temperature liquid heat capacity in place."""
+        model = self._model(
+            {'Production Wellbore Model': 1, 'Power Plant Type': 4, 'Production Flow Rate per Well': 60},
+            without=('Production Wellhead Pressure',),
+        )
+        wellbores = model.wellbores
+        t_injection_c = wellbores.Tinj.value - wellbores.tempgaininj.value
+        t_mean_c = 0.55 * t_injection_c + 0.45 * model.reserv.Trock.value
+        pressure_pa = model.reserv.hydrostatic_pressure().to('Pa').magnitude
+        self.assertIsNone(wellbores.reservoir_water_heat_capacity_J_per_kg_per_K(model, t_injection_c))
+        self.assertAlmostEqual(
+            CP.PropsSI('C', 'T', t_mean_c + 273.15, 'P', pressure_pa, 'Water'), model.reserv.cpwater.value, places=3
+        )
+
     def test_wellbore_model_selection(self):
         """The flag swaps in the superhot well bores without needing the optional dependency at construction."""
         stash_sys_argv = sys.argv

@@ -1608,6 +1608,20 @@ class WellBores:
                           f'{sections_per_vertical_section.Name} ({sections_per_vertical_section.value}) and '
                           f'number of vertical sections ({vertical_sections}).')
 
+    def reservoir_water_heat_capacity_J_per_kg_per_K(self, model: Model, injection_temperature_degC: float):
+        """
+        Heat capacity the reservoir model must use for the water it heats, where the production wellbore model
+        requires one. None (the default) leaves the reservoir model's own value in place: the heat capacity of liquid
+        water at a single temperature between the injection and rock temperatures.
+        :param model: The container class of the application, giving access to everything else, including the logger
+        :type model: :class:`~geophires_x.Model.Model`
+        :param injection_temperature_degC: temperature of the water entering the reservoir [C]
+        :type injection_temperature_degC: float
+        :return: water heat capacity [J/kg/K], or None
+        :rtype: float
+        """
+        return None
+
     def Calculate(self, model: Model) -> None:
         """
         The Calculate function is where all the calculations are done.

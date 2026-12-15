@@ -47,6 +47,8 @@ The standard GEOPHIRES parameters are reused wherever their meaning is the same:
   Wellbore Pump Maximum Depth and Maximum Intake Temperature bound the pump; Coupled Wellbore Pump Envelope says
   whether a pump outside them is modelled and flagged (flag), aborts the run (enforce) or is not installed, the
   well being left self-flowing below the minimum wellhead pressure when it reaches the surface on its own (omit).
+* Reservoir heat balance: the thermal reservoir model uses the average heat capacity of the water between the injection
+  and rock temperatures at the far-field pressure, so that the rock cools by the enthalpy the well carries away.
 
 The remaining inputs (casing roughness, wellbore heat-loss coefficient, integration step and the number of
 coupled-model solves) are the "Coupled Wellbore ..." parameters declared below.
@@ -104,7 +106,12 @@ from .Units import (
 )
 from .WellBores import WellBores, get_hydrostatic_pressure_kPa, PRODUCTION_WELLBORE_MODEL_PARAMETER_NAME
 from .OptionList import PlantType, ProductionWellboreModel, RedrillingTriggerTemperature
-from geophires_x.GeoPHIRESUtils import density_water_kg_per_m3, quantity, viscosity_water_Pa_sec
+from geophires_x.GeoPHIRESUtils import (
+    density_water_kg_per_m3,
+    enthalpy_water_kJ_per_kg,
+    quantity,
+    viscosity_water_Pa_sec,
+)
 import geophires_x.Model as Model
 
 COUPLED_WELLBORE_MODEL_LABEL = (
@@ -634,6 +641,28 @@ class CoupledWellBores(WellBores):
         else:
             hydrostatic_kPa = self.Phydrostatic.quantity().to('kPa').magnitude
         return float(hydrostatic_kPa) * float(self.overpressure_percentage.value) / 100.0
+
+    def reservoir_water_heat_capacity_J_per_kg_per_K(self, model: Model, injection_temperature_degC: float):
+        """
+        Average heat capacity of the water between the injection and rock temperatures at the far-field reservoir
+        pressure: the enthalpy gain divided by the temperature rise. The wellbore march and the power cycle start from
+        the enthalpy of water at the rock temperature and that pressure, so with this value the reservoir model cools
+        by the heat the well carries away. It is a constant, so it does not reproduce the earlier, more gradual cooling
+        that the real heat capacity causes near the pseudo-critical temperature.
+
+        The default value, taken at one temperature near the middle of the range, misses the rise of the heat
+        capacity towards the critical point: at 400 C and 31 MPa it leaves about 18 % of the heat in the rock.
+        """
+        T_rock_C = float(model.reserv.Trock.value)
+        T_injection_C = float(injection_temperature_degC)
+        if T_rock_C <= T_injection_C:
+            return None
+
+        pressure = quantity(self._initial_reservoir_pressure_kPa(model), 'kPa')
+        enthalpy_gain_kJ_per_kg = enthalpy_water_kJ_per_kg(T_rock_C, pressure=pressure) - enthalpy_water_kJ_per_kg(
+            T_injection_C, pressure=pressure
+        )
+        return enthalpy_gain_kJ_per_kg * 1000.0 / (T_rock_C - T_injection_C)
 
     def _wellbore_radius_m(self) -> float:
         return float(self.prodwelldiam.quantity().to('m').magnitude) / 2.0
