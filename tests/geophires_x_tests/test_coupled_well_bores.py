@@ -769,6 +769,12 @@ class CoupledWellBoresTestCase(BaseTestCase):
         plant = self._plant_on(model, wellhead_quality=0.06, **two_phase)
         expected = nprod * flow * (0.94 * A[0] * etau[0] + 0.06 * w_dry * derate)
         self.assertAlmostEqual(plant.ElectricityProduced.value[0], expected, delta=1e-9)
+        # ...and without a quality (a time step interpolated from a supercritical solve), x is that of its enthalpy
+        h_f, h_g = (CP.PropsSI('H', 'P', whp * 1e6, 'Q', q, 'Water') / 1e6 for q in (0, 1))
+        plant = self._plant_on(
+            model, wellhead_quality=float('nan'), **{**two_phase, 'h_wellhead_MJkg': 0.94 * h_f + 0.06 * h_g}
+        )
+        self.assertAlmostEqual(plant.ElectricityProduced.value[0], expected, delta=1e-6)
 
         # saturated vapor below the superheat margin counts as x = 1; superheated vapor goes to the coupled-wellbore cycle
         h_g = CP.PropsSI('H', 'P', 16.0e6, 'Q', 1, 'Water') / 1e6

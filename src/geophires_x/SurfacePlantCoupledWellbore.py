@@ -432,8 +432,11 @@ class SurfacePlantCoupledWellbore(SurfacePlant):
         # wet double flash: the double-flash correlation on the separated liquid at the saturation temperature of the
         # wellhead pressure, plus the dry-steam turbine work of the steam fraction.
         quality = float(ts.wellhead_quality)
-        if ts.wellhead_phase == 'single_phase_vapor' or not math.isfinite(quality):
+        if ts.wellhead_phase == 'single_phase_vapor':
             quality = 1.0
+        elif not math.isfinite(quality):
+            # A time step interpolated between a supercritical solve, which has no quality, and a two-phase one.
+            quality = self._steam_quality(whp_MPa, float(ts.h_wellhead_MJkg))
         quality = min(max(quality, 0.0), 1.0)
         T_sat_C = min(self._saturation_temperature_C(whp_MPa), LIQUID_CORRELATION_MAX_TEMPERATURE_C)
         A_sat, etau_sat, _ = liquid_plant_correlation(T_sat_C, T_ambient, PlantType.DOUBLE_FLASH)
@@ -540,6 +543,12 @@ class SurfacePlantCoupledWellbore(SurfacePlant):
         whp_MPa = float(ts.whp_MPa)
         h_saturated_vapor_kJ_per_kg = CP.PropsSI('H', 'P', whp_MPa * 1e6, 'Q', 1, 'Water') / 1000.0
         return float(ts.h_wellhead_MJkg) * 1000.0 >= h_saturated_vapor_kJ_per_kg + SUPERHEAT_MARGIN_KJ_PER_KG
+
+    @staticmethod
+    def _steam_quality(pressure_MPa: float, enthalpy_MJkg: float) -> float:
+        """Steam mass fraction of a sub-critical stream from its pressure and enthalpy; 0 for liquid, 1 for vapor."""
+        h_liquid, h_vapor = (CP.PropsSI('H', 'P', pressure_MPa * 1e6, 'Q', q, 'Water') / 1e6 for q in (0, 1))
+        return min(max((enthalpy_MJkg - h_liquid) / (h_vapor - h_liquid), 0.0), 1.0)
 
     @staticmethod
     def _saturation_temperature_C(pressure_MPa: float) -> float:

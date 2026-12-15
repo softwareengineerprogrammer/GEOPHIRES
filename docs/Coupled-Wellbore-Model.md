@@ -430,7 +430,9 @@ Values in between are interpolated:
   gross cycle power, exergy rate and utilization efficiency;
 - copied from the nearest successful solve: the wellhead phase, the cycle, and the `pumped` and `self_flowing`
   labels;
-- recomputed per time step from its own wellhead pressure: the dry-steam turbine work used by the wet double flash.
+- recomputed per time step from its own wellhead pressure: the dry-steam turbine work used by the wet double flash;
+- recomputed from its own wellhead pressure and enthalpy where the solve on one side is supercritical and so has no
+  steam quality: the quality of a two-phase wellhead.
 
 A reservoir that does not decline is solved once.
 
@@ -645,6 +647,7 @@ percent; **medium** matters in some regimes; **low** is a numerical or reporting
 | K20 | Power cycle | _Fixed._ Cycle selection sends superheated wellheads below about 0.68 MPa to the binary cycle, although they are too cold to boil its working fluid at 1 MPa. The turbine model was then fed liquid and reported power, e.g. 1.74 MW for a 0.3 MPa wellhead at 10 kg/s. The cycle now fails for them (2.4). GEOPHIRES then stops with an error under cycle-only and correlation-first, and best-output takes another admissible plant path. | low |
 | K21 | Coupling | _Verified and fixed._ The reservoir model cooled the rock by one heat capacity of liquid water, taken between the injection and rock temperatures, while the well and the plant used steam-table enthalpy. In the hottest, steepest-gradient cells of the CATF SHR analysis the rock gave up about 18 % less heat than the well carried away at 400 °C and about 29 % less at 450 °C (under 2 % at 250 °C), so it cooled too slowly. The reservoir now uses the water's enthalpy gain (3.2). In SHR-4 this moved the first redrill from 17 to 11 years and added a second one. | high |
 | K22 | Coupling | _Fixed with the numerical fracture model (Reservoir Model 10)._ The Multiple Parallel Fractures model (Gringarten) assumes a constant water heat capacity. The real one rises steeply near the pseudo-critical temperature, so the produced water starts to cool earlier, and cools more gradually, than that model predicts. For a 400 °C well at 3.7 km (31 MPa) in the CATF SHR analysis, the numerical model gives a first 1 °C of cooling after about 3 years instead of 11. At 300 °C and below the difference is small. The models with a constant heat capacity (1, 2 and 3) remain available, with a warning where they do not apply. | high |
+| K23 | Plant | _Fixed._ A time step interpolated between a supercritical and a two-phase solve has no steam quality, and the wet double flash took it as all steam. Its output could spike to nearly twice the correct value for a few time steps, and a wellfield sized on peak output then came out too small. The quality now comes from the time step's own pressure and enthalpy. | medium |
 
 ## 8 Questions for reviewers
 
