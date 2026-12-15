@@ -104,11 +104,12 @@ from .Units import (
     PercentUnit,
     ThermalConductivityUnit,
 )
-from .WellBores import WellBores, get_hydrostatic_pressure_kPa, PRODUCTION_WELLBORE_MODEL_PARAMETER_NAME
-from .OptionList import PlantType, ProductionWellboreModel, RedrillingTriggerTemperature
+from .WellBores import WellBores, PRODUCTION_WELLBORE_MODEL_PARAMETER_NAME
+from .OptionList import PlantType, ProductionWellboreModel, RedrillingTriggerTemperature, ReservoirModel
 from geophires_x.GeoPHIRESUtils import (
     density_water_kg_per_m3,
     enthalpy_water_kJ_per_kg,
+    heat_capacity_water_J_per_kg_per_K,
     quantity,
     viscosity_water_Pa_sec,
 )
@@ -144,6 +145,8 @@ PUMP_OMIT_ENFORCED_FLAGS = ('choked_flow',)
 
 # Pump setting depth above which the productivity-index pump model of WellBores logs a warning.
 PUMP_DEPTH_WARNING_M = 600.0
+HEAT_CAPACITY_VARIATION_WARNING_RATIO = 1.5
+"""Peak over average water heat capacity above which a reservoir model with a constant heat capacity is warned about."""
 
 # In-process memo of solved production histories, keyed on the request (see _history_memo_key). Goal seeking on the
 # number of wells re-evaluates the same reservoir decline many times within one process.
@@ -446,15 +449,15 @@ class CoupledWellBores(WellBores):
             if parameter.value not in choices:
                 raise ValueError(f'{parameter.Name} must be one of {", ".join(choices)}; got {parameter.value!r}.')
 
-        if self.redrilling_trigger_temperature.Name in model.InputParameters and (
-            self.redrilling_trigger_temperature.value is not RedrillingTriggerTemperature.RESERVOIR
-        ):
-            model.logger.warning(
-                f'{self.redrilling_trigger_temperature.Name} {self.redrilling_trigger_temperature.value.int_value} '
-                f'is ignored because {COUPLED_WELLBORE_MODEL_LABEL} measures {self.maxdrawdown.Name} on the reservoir '
-                'output temperature: its wellhead temperature is only known once the redrilled history is solved.'
-            )
-        self.redrilling_trigger_temperature.value = RedrillingTriggerTemperature.RESERVOIR
+        if self.redrilling_trigger_temperature.value is RedrillingTriggerTemperature.PRODUCED:
+            if self.redrilling_trigger_temperature.Name in model.InputParameters:
+                model.logger.warning(
+                    f'{self.redrilling_trigger_temperature.Name} '
+                    f'{self.redrilling_trigger_temperature.value.int_value} is ignored because '
+                    f'{COUPLED_WELLBORE_MODEL_LABEL} measures {self.maxdrawdown.Name} on the reservoir output '
+                    'temperature: its wellhead temperature is only known once the redrilled history is solved.'
+                )
+            self.redrilling_trigger_temperature.value = RedrillingTriggerTemperature.RESERVOIR
 
         # The standard wellbore pass sizes the injection pumps from the plant outlet pressure. With production well
         # pumping switched off below, the built-in outlet correlation of the ORC and direct-use plants reaches a branch
@@ -508,8 +511,10 @@ class CoupledWellBores(WellBores):
 
         reserv = model.reserv
 
-        P_initial_MPa = self._initial_reservoir_pressure_kPa(model) / 1000.0
+        P_initial_MPa = self.initial_reservoir_pressure_kPa(model) / 1000.0
         T_initial_C = float(reserv.Trock.value)
+
+        self._warn_if_heat_capacity_varies(model, P_initial_MPa)
 
         self.drainage_radius_m = self._drainage_radius_m(model)
         self.transmissivity_md_m = self._transmissivity_md_m(model, P_initial_MPa, T_initial_C)
@@ -624,31 +629,14 @@ class CoupledWellBores(WellBores):
     # Inflow model from the GEOPHIRES parameters
     # ------------------------------------------------------------------------------------------------------------
 
-    def _initial_reservoir_pressure_kPa(self, model: Model) -> float:
-        """
-        Far-field reservoir pressure at the start of production, as the standard wellbore calculation will compute it:
-        Reservoir Hydrostatic Pressure (or the built-in correlation) times the Overpressure Percentage.
-        """
-        reserv = model.reserv
-        if self.usebuiltinhydrostaticpressurecorrelation:
-            hydrostatic_kPa = get_hydrostatic_pressure_kPa(
-                reserv.Trock.value,
-                reserv.Tsurf.value,
-                reserv.depth.quantity().to('m').magnitude,
-                reserv.averagegradient.value,
-                reserv.hydrostatic_pressure(),
-            )
-        else:
-            hydrostatic_kPa = self.Phydrostatic.quantity().to('kPa').magnitude
-        return float(hydrostatic_kPa) * float(self.overpressure_percentage.value) / 100.0
-
     def reservoir_water_heat_capacity_J_per_kg_per_K(self, model: Model, injection_temperature_degC: float):
         """
         Average heat capacity of the water between the injection and rock temperatures at the far-field reservoir
         pressure: the enthalpy gain divided by the temperature rise. The wellbore march and the power cycle start from
         the enthalpy of water at the rock temperature and that pressure, so with this value the reservoir model cools
         by the heat the well carries away. It is a constant, so it does not reproduce the earlier, more gradual cooling
-        that the real heat capacity causes near the pseudo-critical temperature.
+        that the real heat capacity causes near the pseudo-critical temperature; Reservoir Model 10
+        (MPFNumericalReservoir) does.
 
         The default value, taken at one temperature near the middle of the range, misses the rise of the heat
         capacity towards the critical point: at 400 C and 31 MPa it leaves about 18 % of the heat in the rock.
@@ -658,11 +646,49 @@ class CoupledWellBores(WellBores):
         if T_rock_C <= T_injection_C:
             return None
 
-        pressure = quantity(self._initial_reservoir_pressure_kPa(model), 'kPa')
+        pressure = quantity(self.initial_reservoir_pressure_kPa(model), 'kPa')
         enthalpy_gain_kJ_per_kg = enthalpy_water_kJ_per_kg(T_rock_C, pressure=pressure) - enthalpy_water_kJ_per_kg(
             T_injection_C, pressure=pressure
         )
         return enthalpy_gain_kJ_per_kg * 1000.0 / (T_rock_C - T_injection_C)
+
+    def _warn_if_heat_capacity_varies(self, model: Model, P_initial_MPa: float) -> None:
+        """
+        Warn where a reservoir model that takes one water heat capacity is used across the heat capacity peak of
+        near-critical water, which makes its cooling too late and too sudden.
+        """
+        reservoir_model = model.reserv.resoption.value
+        if reservoir_model not in (
+            ReservoirModel.MULTIPLE_PARALLEL_FRACTURES,
+            ReservoirModel.LINEAR_HEAT_SWEEP,
+            ReservoirModel.SINGLE_FRACTURE,
+        ):
+            return
+
+        T_injection_C, T_rock_C = float(self.Tinj.value), float(model.reserv.Trock.value)
+        average = float(model.reserv.cpwater.value)
+        if T_rock_C <= T_injection_C or average <= 0.0:
+            return
+
+        pressure = quantity(P_initial_MPa, 'MPa')
+        peak, peak_temperature_C = max(
+            (heat_capacity_water_J_per_kg_per_K(float(T), pressure=pressure), float(T))
+            for T in np.linspace(T_injection_C, T_rock_C, 100)
+        )
+        if peak <= HEAT_CAPACITY_VARIATION_WARNING_RATIO * average:
+            return
+
+        alternative = ReservoirModel.MULTIPLE_PARALLEL_FRACTURES_NUMERICAL
+        msg = (
+            f'{model.reserv.resoption.Name} {reservoir_model.int_value} ({reservoir_model.value}) assumes a constant '
+            f'water heat capacity, but at {P_initial_MPa:.1f} MPa it reaches {peak / 1000.0:.1f} kJ/kg/K at '
+            f'{peak_temperature_C:.0f} C, against an average of {average / 1000.0:.1f} from injection to rock '
+            f'temperature. The reservoir will cool earlier and more gradually than calculated. '
+            f'{model.reserv.resoption.Name} {alternative.int_value} ({alternative.value}) uses the heat capacity of '
+            f'water at each temperature.'
+        )
+        print(f'Warning: {msg}')
+        model.logger.warning(msg)
 
     def _wellbore_radius_m(self) -> float:
         return float(self.prodwelldiam.quantity().to('m').magnitude) / 2.0

@@ -292,7 +292,7 @@ def print_outputs_rich(
             reservoir_parameters.append(
                 OutputTableItem('They are only used for calculating remaining heat content.'))
 
-        if model.reserv.resoption.value in [ReservoirModel.MULTIPLE_PARALLEL_FRACTURES, ReservoirModel.LINEAR_HEAT_SWEEP]:
+        if model.reserv.resoption.value in [ReservoirModel.MULTIPLE_PARALLEL_FRACTURES, ReservoirModel.MULTIPLE_PARALLEL_FRACTURES_NUMERICAL, ReservoirModel.LINEAR_HEAT_SWEEP]:
             reservoir_parameters.append(OutputTableItem('Fracture model', model.reserv.fracshape.value.value))
             if model.reserv.fracshape.value == FractureShape.CIRCULAR_AREA:
                 reservoir_parameters.append(OutputTableItem('Well separation: fracture diameter',
@@ -364,7 +364,7 @@ def print_outputs_rich(
             OutputTableItem('Reservoir density', '{0:10.2f}'.format(model.reserv.rhorock.value),
                             model.reserv.rhorock.CurrentUnits.value))
         if model.wellbores.rameyoptionprod.value or model.reserv.resoption.value in [
-            ReservoirModel.MULTIPLE_PARALLEL_FRACTURES, ReservoirModel.LINEAR_HEAT_SWEEP,
+            ReservoirModel.MULTIPLE_PARALLEL_FRACTURES, ReservoirModel.MULTIPLE_PARALLEL_FRACTURES_NUMERICAL, ReservoirModel.LINEAR_HEAT_SWEEP,
             ReservoirModel.SINGLE_FRACTURE, ReservoirModel.TOUGH2_SIMULATOR]:
             reservoir_parameters.append(
                 OutputTableItem('Reservoir thermal conductivity', '{0:10.2f}'.format(model.reserv.krock.value),
