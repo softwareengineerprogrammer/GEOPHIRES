@@ -338,7 +338,7 @@ def model_chain_figure() -> Path:
         72,
         [
             '**Reservoir model',
-            '~any thermal model: Gringarten MPF, user-provided profile, ...',
+            '~any thermal model: numerical or Gringarten fractures, ...',
             'far-field temperature history T_{res}(t)',
         ],
         'geophires',
