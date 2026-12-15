@@ -640,7 +640,7 @@ percent; **medium** matters in some regimes; **low** is a numerical or reporting
 | K13 | Pump | The envelope (1500 m, 250 °C) represents an electric submersible pump; the pump is costed with GEOPHIRES's generic production pump correlation. | medium |
 | K14 | Fluid | Pure water: no non-condensable gas, salinity, silica scaling or corrosion. | medium |
 | K15 | Inflow | The reservoir is single-phase. Flashing between the far field and the sandface is represented only by the isenthalpic entry. | low |
-| K16 | Coupling | The redrilling trigger is forced onto the reservoir output temperature for this model. | low |
+| K16 | Coupling | The redrilling trigger cannot use the wellhead temperature with this model. It uses the reservoir output temperature by default, or the heat the water takes from the reservoir (3.5). | low |
 | K17 | Properties | The IAPWS-95 (CoolProp) and IAPWS-97 formulations meet at 21.564 and 27.064 MPa. Near-critical relaxation mixes 10 % of the previous step's properties. _Fixed:_ the code, module docstring and function docstring each stated a different routing band. The docstrings now state the band the code uses. | low |
 | K18 | Plant | The dense-supercritical boundary (`h < 2084 kJ/kg`) and the cycle's binary selection (`h ≥ 2084 + 50 kJ/kg`) differ by the 50 kJ/kg margin above the critical pressure. States between them go to the fixed-pressure flash cycle under cycle-only. | low |
 | K19 | Power cycle | Binary cycle: water working fluid at a fixed 1 MPa, hot-end pinch only, no feed-pump work. Flash cycle: fixed 1 MPa separator, brine discarded, fails below 1 MPa wellhead pressure. | medium |
@@ -699,9 +699,10 @@ Each question lists the current assumption and the decision it informs.
 - **R12 (operating strategy).** The flow rate is held for the lifetime and the wellhead pressure declines (K7). Would
   you rather hold the wellhead pressure (letting the flow decline) or re-optimize periodically? GEOPHIRES's single flow
   rate per well is the constraint.
-- **R13 (redrilling trigger).** Redrilling is triggered by a fractional drop of the far-field reservoir output
-  temperature (Maximum Drawdown) rather than of the wellhead temperature. Is that the right basis for a well whose
-  wellhead temperature is governed by flashing?
+- **R13 (redrilling trigger).** Redrilling is triggered by a fractional drop (Maximum Drawdown) of the far-field
+  reservoir output temperature, or of the heat that each kilogram of water takes from the reservoir (Redrilling Trigger
+  Temperature 2), rather than of the wellhead temperature. Is either the right basis for a well whose wellhead
+  temperature is governed by flashing?
 - **R14 (validation).** Which field data would you consider sufficient to validate the model, and what acceptance
   criteria would you apply? Candidate data include IDDP-1, Kakkonda WD-1a, Larderello, Newberry, Utah FORGE, and
   flowing surveys of high-enthalpy wells. Are 4–8 solve points per history with linear interpolation (Figure 6)
