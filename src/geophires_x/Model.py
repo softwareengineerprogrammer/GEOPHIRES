@@ -28,6 +28,7 @@ from geophires_x.Outputs import Outputs
 from geophires_x.OptionList import EndUseOptions, PlantType, ProductionWellboreModel
 from geophires_x.CylindricalReservoir import CylindricalReservoir
 from geophires_x.MPFReservoir import MPFReservoir
+from geophires_x.MPFNumericalReservoir import MPFNumericalReservoir
 from geophires_x.LHSReservoir import LHSReservoir
 from geophires_x.SFReservoir import SFReservoir
 from geophires_x.UPPReservoir import UPPReservoir
@@ -138,6 +139,8 @@ class Model(object):
                 self.reserv: SBTReservoir = SBTReservoir(self)
                 self.wellbores: SBTWellbores = SBTWellbores(self)
                 self.economics: SBTEconomics = SBTEconomics(self)
+            elif self.InputParameters['Reservoir Model'].sValue in ['10', 'Multiple Parallel Fractures (Gringarten with Variable Heat Capacity)']:
+                self.reserv: MPFNumericalReservoir = MPFNumericalReservoir(self)
 
         # Now handle the special cases for all AGS cases (CLGS, SBT, or CLGS)
         if 'Is AGS' in self.InputParameters:

@@ -116,7 +116,8 @@ GEOPHIRES has a variety of different reservoir models including
 (6) Coupling to TOUGH2 external reservoir simulator;
 (7) SUTRA: Reservoir Thermal Energy Storage (RTES; also known as Underground Thermal Energy Storage - UTES);
 (8) Slender Body Theory (SBT);
-(9) Cylindrical.
+(9) Cylindrical;
+(10) Multiple parallel fractures model (Gringarten) with the heat capacity of water varying with temperature (for superhot reservoirs).
 
 The production wellbore can be modeled with Ramey's model, a constant temperature drop, or (in beta) the coupled
 radial-inflow and thermohydraulic wellbore model of the optional

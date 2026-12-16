@@ -7,6 +7,7 @@ import tempfile
 import unittest
 import uuid
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import CoolProp.CoolProp as CP
@@ -16,7 +17,7 @@ from tests.base_test_case import BaseTestCase
 # Ruff disabled because imports are order-dependent
 # ruff: noqa: I001
 from geophires_x.Model import Model
-from geophires_x.MPFReservoir import MPFReservoir
+from geophires_x.MPFNumericalReservoir import MPFNumericalReservoir
 from geophires_x.OptionList import PlantType
 import geophires_x.CoupledWellBores as coupled_well_bores_module
 from geophires_x.CoupledWellBores import SUPERHOT_WELLBORE_INSTALL_HINT
@@ -121,6 +122,55 @@ class CoupledWellBoresTestCase(BaseTestCase):
 
         return model
 
+    @unittest.skipUnless(SUPERHOT_WELLBORE_AVAILABLE, 'superhot-wellbore is not installed')
+    def test_reservoir_gives_up_the_heat_the_well_carries_away(self):
+        """The heat per kilogram taken from the rock equals the enthalpy gain the coupled wellbore starts from."""
+        for trock_gradient in (40, 107):
+            with self.subTest(gradient=trock_gradient):
+                model = self._model(
+                    {'Gradient 1': trock_gradient, 'Reservoir Depth': 360 / trock_gradient, **_FAST_SOLVE}
+                )
+                initial = model.wellbores.coupled_profile.initial
+                t_injection_c = model.wellbores.Tinj.value
+                h_injection_kj_per_kg = (
+                    CP.PropsSI('H', 'T', t_injection_c + 273.15, 'P', initial.P_reservoir_MPa * 1e6, 'Water') / 1000.0
+                )
+
+                reservoir_heat = model.reserv.cpwater.value * (model.reserv.Trock.value - t_injection_c) / 1000.0
+                well_heat = initial.h_feedzone_MJkg * 1000.0 - h_injection_kj_per_kg
+                self.assertAlmostEqual(well_heat, reservoir_heat, delta=0.002 * well_heat)
+
+    def test_other_wellbore_models_keep_the_reservoir_heat_capacity(self):
+        """Ramey's model leaves the reservoir model's single-temperature liquid heat capacity in place."""
+        model = self._model(
+            {'Production Wellbore Model': 1, 'Power Plant Type': 4, 'Production Flow Rate per Well': 60},
+            without=('Production Wellhead Pressure',),
+        )
+        wellbores = model.wellbores
+        t_injection_c = wellbores.Tinj.value - wellbores.tempgaininj.value
+        t_mean_c = 0.55 * t_injection_c + 0.45 * model.reserv.Trock.value
+        pressure_pa = model.reserv.hydrostatic_pressure().to('Pa').magnitude
+        self.assertIsNone(wellbores.reservoir_water_heat_capacity_J_per_kg_per_K(model, t_injection_c))
+        self.assertAlmostEqual(
+            CP.PropsSI('C', 'T', t_mean_c + 273.15, 'P', pressure_pa, 'Water'), model.reserv.cpwater.value, places=3
+        )
+
+    @unittest.skipUnless(SUPERHOT_WELLBORE_AVAILABLE, 'superhot-wellbore is not installed')
+    def test_warns_about_a_constant_heat_capacity_near_the_critical_pressure(self):
+        """Gringarten's model is warned about where the heat capacity of water peaks; the numerical one is not."""
+        hot = {'Gradient 1': 107, 'Reservoir Depth': 3.66, **_FAST_SOLVE}
+        cooler = {'Gradient 1': 55, 'Reservoir Depth': 4.5, 'Production Flow Rate per Well': 60, **_FAST_SOLVE}
+        for params, reservoir_model, expect_warning in ((hot, 1, True), (hot, 10, False), (cooler, 1, False)):
+            with self.subTest(params=params, reservoir_model=reservoir_model):
+                model = self._model({**params, 'Reservoir Model': reservoir_model}, calculate=False)
+                model.reserv.Calculate(model)
+                with patch('builtins.print') as printed:
+                    model.wellbores._warn_if_heat_capacity_varies(
+                        model, model.wellbores.initial_reservoir_pressure_kPa(model) / 1000.0
+                    )
+                messages = ' '.join(str(call.args[0]) for call in printed.call_args_list)
+                self.assertEqual(expect_warning, 'assumes a constant water heat capacity' in messages)
+
     def test_wellbore_model_selection(self):
         """The flag swaps in the superhot well bores without needing the optional dependency at construction."""
         stash_sys_argv = sys.argv
@@ -177,13 +227,13 @@ class CoupledWellBoresTestCase(BaseTestCase):
         self.assertIn(install, (repo / 'docs' / 'Coupled-Wellbore-Model.md').read_text(encoding='utf-8'))
 
     @unittest.skipUnless(SUPERHOT_WELLBORE_AVAILABLE, 'superhot-wellbore is not installed')
-    def test_example_couples_gringarten_and_superhot_wellbore(self):
+    def test_example_couples_fractured_reservoir_and_superhot_wellbore(self):
         model = self._model()
         reserv = model.reserv
         wellbores: CoupledWellBores = model.wellbores
         profile = wellbores.coupled_profile
 
-        self.assertIsInstance(reserv, MPFReservoir)
+        self.assertIsInstance(reserv, MPFNumericalReservoir)
         self.assertIsNotNone(profile)
         self.assertEqual(len(profile.timesteps), len(reserv.timevector.value))
         self.assertEqual(profile.n_failed, 0)
@@ -208,7 +258,7 @@ class CoupledWellBoresTestCase(BaseTestCase):
         self.assertLess(first.T_wellhead_C, first.T_feedzone_C)
         self.assertLess(first.T_feedzone_C, reserv.Trock.value)
 
-        # Gringarten far-field decline (with redrilling, as in Fervo_Project_Cape-6) drives the superhot solves; the
+        # The far-field decline (with redrilling, as in Fervo_Project_Cape-6) drives the superhot solves; the
         # wellhead pressure and temperature respond with the flow held
         self.assertAlmostEqual(reserv.Tresoutput.value[0], reserv.Trock.value, delta=1e-9)
         self.assertGreater(wellbores.redrill.value, 0)
@@ -719,6 +769,12 @@ class CoupledWellBoresTestCase(BaseTestCase):
         plant = self._plant_on(model, wellhead_quality=0.06, **two_phase)
         expected = nprod * flow * (0.94 * A[0] * etau[0] + 0.06 * w_dry * derate)
         self.assertAlmostEqual(plant.ElectricityProduced.value[0], expected, delta=1e-9)
+        # ...and without a quality (a time step interpolated from a supercritical solve), x is that of its enthalpy
+        h_f, h_g = (CP.PropsSI('H', 'P', whp * 1e6, 'Q', q, 'Water') / 1e6 for q in (0, 1))
+        plant = self._plant_on(
+            model, wellhead_quality=float('nan'), **{**two_phase, 'h_wellhead_MJkg': 0.94 * h_f + 0.06 * h_g}
+        )
+        self.assertAlmostEqual(plant.ElectricityProduced.value[0], expected, delta=1e-6)
 
         # saturated vapor below the superheat margin counts as x = 1; superheated vapor goes to the coupled-wellbore cycle
         h_g = CP.PropsSI('H', 'P', 16.0e6, 'Q', 1, 'Water') / 1e6
@@ -929,11 +985,14 @@ class CoupledWellBoresTestCase(BaseTestCase):
         self.assertIn('Plant Outlet Pressure', str(cm.exception))
 
     def test_redrilling_trigger_is_the_reservoir_output_temperature(self):
-        """The coupled model measures Maximum Drawdown on the reservoir output temperature, whatever the deck asks."""
+        """The coupled model measures Maximum Drawdown on the reservoir output, never on the wellhead temperature."""
         from geophires_x.OptionList import RedrillingTriggerTemperature
 
         model = self._model({'Redrilling Trigger Temperature': 0}, calculate=False)
         self.assertIs(model.wellbores.redrilling_trigger_temperature.value, RedrillingTriggerTemperature.RESERVOIR)
+
+        model = self._model({'Redrilling Trigger Temperature': 2}, calculate=False)
+        self.assertIs(model.wellbores.redrilling_trigger_temperature.value, RedrillingTriggerTemperature.RESERVOIR_HEAT)
 
     def test_invalid_plant_policy_is_rejected(self):
         with self.assertRaises(ValueError) as cm:

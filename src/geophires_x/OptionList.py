@@ -139,6 +139,8 @@ class ReservoirModel(GeophiresInputEnum):
     TOUGH2_SIMULATOR = 6, "TOUGH2 Simulator"
     SUTRA = 7, "SUTRA"
     SBT = 8, "SBT"
+    # 9 was the Fimbul feedzone profile (removed before release)
+    MULTIPLE_PARALLEL_FRACTURES_NUMERICAL = 10, "Multiple Parallel Fractures (Gringarten with Variable Heat Capacity)"
 
     @staticmethod
     def get_reservoir_model_from_input_string(input_string: str):
@@ -215,11 +217,12 @@ class ProductionWellboreModel(GeophiresInputEnum):
 
 class RedrillingTriggerTemperature(GeophiresInputEnum):
     """
-    Which temperature history the thermal-drawdown redrilling trigger (Maximum Drawdown) is measured on.
+    Which history the thermal-drawdown redrilling trigger (Maximum Drawdown) is measured on.
     """
 
     PRODUCED = 0, 'Produced Temperature'
     RESERVOIR = 1, 'Reservoir Output Temperature'
+    RESERVOIR_HEAT = 2, 'Reservoir Output Heat per Kilogram'
 
     @staticmethod
     def from_input_string(input_string: str):

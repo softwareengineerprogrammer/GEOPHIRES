@@ -41,13 +41,13 @@
   ],
   "properties": {
     "Reservoir Model": {
-      "description": "0: Simple cylindrical; 1: Multiple Parallel Fractures (Gringarten); 2: 1-D Linear Heat Sweep; 3: Single Fracture m/A Thermal Drawdown; 4: Annual Percentage Thermal Drawdown; 5: User-Provided Temperature Profile; 6: TOUGH2 Simulator; 7: SUTRA; 8: SBT",
+      "description": "0: Simple cylindrical; 1: Multiple Parallel Fractures (Gringarten); 2: 1-D Linear Heat Sweep; 3: Single Fracture m/A Thermal Drawdown; 4: Annual Percentage Thermal Drawdown; 5: User-Provided Temperature Profile; 6: TOUGH2 Simulator; 7: SUTRA; 8: SBT; 10: Multiple Parallel Fractures (Gringarten with Variable Heat Capacity)",
       "type": "integer",
       "units": null,
       "category": "Reservoir",
       "default": 4,
       "minimum": 0,
-      "maximum": 8,
+      "maximum": 10,
       "enum_values": [
         {
           "name": "CYLINDRICAL",
@@ -93,6 +93,11 @@
           "name": "SBT",
           "value": "SBT",
           "int_value": 8
+        },
+        {
+          "name": "MULTIPLE_PARALLEL_FRACTURES_NUMERICAL",
+          "value": "Multiple Parallel Fractures (Gringarten with Variable Heat Capacity)",
+          "int_value": 10
         }
       ]
     },
@@ -864,13 +869,13 @@
       "maximum": "1.0"
     },
     "Redrilling Trigger Temperature": {
-      "description": "0: Produced Temperature; 1: Reservoir Output Temperature. The temperature history that Maximum Drawdown is measured on. 0: the produced (wellhead) temperature, including the production wellbore heat loss, so that Ramey's warm-up can delay the trigger. 1: the reservoir output temperature, i.e. thermal breakthrough of the reservoir itself, independent of the production wellbore model. The coupled inflow-wellbore production wellbore model measures the reservoir output temperature either way, because its wellhead temperature is only known after the redrilled history is solved.",
+      "description": "0: Produced Temperature; 1: Reservoir Output Temperature; 2: Reservoir Output Heat per Kilogram. The temperature history that Maximum Drawdown is measured on. 0: the produced (wellhead) temperature, including the production wellbore heat loss, so that Ramey's warm-up can delay the trigger. 1: the reservoir output temperature, i.e. thermal breakthrough of the reservoir itself, independent of the production wellbore model. 2: the heat that each kilogram of water takes from the reservoir, i.e. the enthalpy of water at the reservoir output temperature minus its enthalpy at the injection temperature, both at the initial reservoir pressure. For superhot reservoirs, where a small temperature drop near the pseudo-critical temperature can be a large loss of heat. The coupled inflow-wellbore production wellbore model uses the reservoir output temperature in place of the produced temperature, because its wellhead temperature is only known after the redrilled history is solved.",
       "type": "integer",
       "units": null,
       "category": "Well Bores",
       "default": 0,
       "minimum": 0,
-      "maximum": 1,
+      "maximum": 2,
       "enum_values": [
         {
           "name": "PRODUCED",
@@ -881,8 +886,22 @@
           "name": "RESERVOIR",
           "value": "Reservoir Output Temperature",
           "int_value": 1
+        },
+        {
+          "name": "RESERVOIR_HEAT",
+          "value": "Reservoir Output Heat per Kilogram",
+          "int_value": 2
         }
       ]
+    },
+    "Minimum Remaining Plant Lifetime for Redrilling": {
+      "description": "If Maximum Drawdown would trigger the last redrilling event with less than this much of the plant lifetime left, that event is left out, and the remaining redrilling events are spaced evenly over the plant lifetime instead. The wells then cool somewhat beyond Maximum Drawdown. At 0 (the default), the wells are redrilled however short the remaining lifetime is. Redrilling events forced by Well Integrity Maximum Lifetime are never left out.",
+      "type": "number",
+      "units": "yr",
+      "category": "Well Bores",
+      "default": 0.0,
+      "minimum": 0.0,
+      "maximum": 100.0
     },
     "Well Integrity Maximum Lifetime": {
       "description": "Maximum chronological lifetime of the wellbore infrastructure before mechanical/chemical failure forces a redrilling event, independent of thermal drawdown. Models a deterministic first-order approximation of well integrity failure (compressive yielding, high-temperature creep, low-cycle fatigue, cement degradation, sulfide stress cracking, etc.) that is particularly relevant for Superhot Rock systems where wellbore infrastructure may typically fail before thermal depletion. Redrilling is triggered at the minimum of the thermal drawdown index defined by Maximum Drawdown and this chronological index. If not provided, defaults to project lifetime (no mechanical failure).",

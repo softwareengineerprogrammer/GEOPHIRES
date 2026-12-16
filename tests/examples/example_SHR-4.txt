@@ -1,18 +1,18 @@
 # Example: Superhot Rock (SHR) 4: Superhot EGS Project with Self-Flowing Wells (Production Wellbore Model 2)
 #
 # A 100 MWe-class superhot EGS project structured like Fervo_Project_Cape-6 (Cape Station Phase I): the same SAM
-# Single Owner PPA economics, Gringarten reservoir model and fracture parameterization, but with the reservoir at
+# Single Owner PPA economics and fracture parameterization, but with the reservoir at
 # superhot conditions (450 deg.C, 30 MPa at 3.5 km), self-flowing production wells and a surface power cycle run on
 # the enthalpy and pressure of the wellhead stream, both modeled with the superhot-wellbore package:
 #   Scott, S.W. (2026), Thermo-hydraulic drivers of superhot geothermal well performance, Geothermics, 141, 103784,
 #   https://doi.org/10.1016/j.geothermics.2026.103784
-# The Gringarten model supplies the thermal decline of the fractured reservoir; the coupled inflow-wellbore production wellbore model
+# The fracture model supplies the thermal decline of the reservoir; the coupled inflow-wellbore production wellbore model
 # supplies the radial Darcy inflow, the isenthalpic expansion into the well and the bottom-to-surface thermohydraulic
 # wellbore simulation (friction, gravity, kinetic energy, conductive heat loss), and hence the wellhead pressure,
 # temperature and enthalpy; the Coupled Wellbore Power Cycle plant (Power Plant Type 10) converts that wellhead stream to
 # electricity with a single-flash or binary cycle. The initial flow rate that delivers the target wellhead pressure of
 # 10 MPa is solved for,
-# the Gringarten decline is computed at that flow rate, and the flow rate is then held constant while the wellhead
+# the reservoir decline is computed at that flow rate, and the flow rate is then held constant while the wellhead
 # conditions respond to the reservoir decline, since GEOPHIRES carries one flow rate per well.
 #
 # Requires the superhot-wellbore package:
@@ -76,10 +76,10 @@ Reservoir Heat Capacity, 1000
 Reservoir Thermal Conductivity, 3.0
 Reservoir Porosity, 0.01
 
-Reservoir Model, 1, -- Multiple Parallel Fractures (Gringarten), as in Fervo_Project_Cape-6
+Reservoir Model, 10, -- Multiple Parallel Fractures (Gringarten with Variable Heat Capacity): the same fractures as Reservoir Model 1 (Gringarten, used in Fervo_Project_Cape-6), with the heat capacity of water at each temperature. At 30 MPa it peaks near 400 deg.C, which a constant heat capacity cannot represent.
 Reservoir Volume Option, 1, -- FRAC_NUM_SEP: Reservoir volume calculated with fracture separation and number of fractures as input
 
-# Gringarten fracture parameterization as in Fervo_Project_Cape-6. It defines the thermal decline and, through the
+# Fracture parameterization as in Fervo_Project_Cape-6. It defines the thermal decline and, through the
 # reservoir volume per production well and the fracture height, the drainage cylinder of the Darcy inflow model.
 Number of Fractures per Stimulated Well, 150
 Fracture Separation, 9.8255
@@ -116,7 +116,9 @@ Coupled Wellbore Casing Roughness, 4.6e-5, -- [m]
 Coupled Wellbore Maximum Solve Points, 4, -- Coupled reservoir-wellbore solves over the plant lifetime; each takes seconds.
 
 Injection Temperature, 70
-Maximum Drawdown, 0.1, -- Fractional drop of the far-field reservoir temperature that triggers redrilling of the wellfield, as in Fervo_Project_Cape-6 (which uses 0.0025 with its lower-temperature reservoir). With this fracture geometry the Gringarten model reaches thermal breakthrough well within the plant lifetime, and a superhot well stops self-flowing once the far-field temperature has fallen far enough, so redrilling is required to sustain production.
+Maximum Drawdown, 0.1, -- The wellfield is redrilled when the reservoir gives up 10% less heat per kilogram of water than at the start. With this fracture geometry that happens well within the plant lifetime, and a superhot well stops self-flowing once the reservoir has cooled far enough, so redrilling is required to sustain production.
+Redrilling Trigger Temperature, 2, -- Maximum Drawdown applies to the heat that each kilogram of water takes from the reservoir. Near the critical point a small drop in temperature is a large loss of heat.
+Minimum Remaining Plant Lifetime for Redrilling, 1, -- [years] No redrilling in the last year of the plant lifetime.
 
 # *** SIMULATION PARAMETERS ***
 # *****************************

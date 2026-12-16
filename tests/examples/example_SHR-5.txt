@@ -9,7 +9,7 @@
 
 
 # ******************** RESERVOIR ********************
-Reservoir Model, 1, -- Multiple Parallel Fractures Model (Gringarten et al., 1975)
+Reservoir Model, 10, -- Multiple Parallel Fractures (Gringarten with Variable Heat Capacity): the same fractures as Reservoir Model 1 (Gringarten, used in example_SHR-3), with the heat capacity of water at each temperature. At 33 MPa it peaks near 400 deg.C, which a constant heat capacity cannot represent.
 
 Reservoir Depth, 4
 Reservoir Density, 2700
@@ -21,7 +21,10 @@ Fracture Shape, 4, -- Bench design and fracture geometry in Singh et al., 2025 a
 Fracture Separation, 9.8255
 Fracture Width, 305
 Fracture Height, 120
-Number of Fractures per Stimulated Well, 150
+Number of Fractures per Stimulated Well, 210, -- 150 in example_SHR-3. At 450 °C each kilogram of water takes about 40% more heat from the rock than the average heat capacity of liquid water suggests, so the same fracture area would cool sooner.
+Maximum Drawdown, 0.1, -- The wellfield is redrilled when the reservoir gives up 10% less heat per kilogram of water than at the start.
+Redrilling Trigger Temperature, 2, -- Maximum Drawdown applies to the heat that each kilogram of water takes from the reservoir. Near the critical point a small drop in temperature is a large loss of heat.
+Minimum Remaining Plant Lifetime for Redrilling, 1, -- [years] No redrilling in the last year of the plant lifetime.
 
 Number of Segments, 1
 Gradient 1, 112
@@ -37,7 +40,7 @@ Number of Injection Wells per Production Well, 0.5
 
 Well Geometry Configuration, 4, -- L (required for lateral costing)
 Number of Multilateral Sections per Vertical Section, 1
-Nonvertical Length per Multilateral Section, 1474
+Nonvertical Length per Multilateral Section, 2063, -- 210 fractures at the fracture separation
 
 # Production Wellhead Pressure, 325 psi
 
