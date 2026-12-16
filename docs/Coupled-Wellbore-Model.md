@@ -372,8 +372,8 @@ this wellbore model it is the average between injection and rock temperature at 
 
 where `T_inj` includes the Injection Wellbore Temperature Gain. Until the produced water starts to cool, the rock then
 gives up the same heat per kilogram as the well carries away. The value is still a constant, so it sets the total heat
-but not how the cooling is spread over time. Near the critical pressure, use the numerical fracture model (Reservoir
-Model 10), which takes the enthalpy of water at every point along the fractures at `P_res,0` and needs no heat capacity
+but not how the cooling is spread over time. Near the critical pressure, use Reservoir Model 10
+(Gringarten with Variable Heat Capacity), which takes the enthalpy of water at every point along the fractures at `P_res,0` and needs no heat capacity
 (K22). It is described in the [theoretical basis](Theoretical-Basis-for-GEOPHIRES.md). GEOPHIRES warns where a model with
 a constant heat capacity is used across the peak. With other wellbore models, GEOPHIRES uses the heat capacity of liquid water at one temperature,
 0.55 `T_inj` + 0.45 `T_rock` (K21).
@@ -563,7 +563,7 @@ warns when the plant entering temperature exceeds the critical temperature.
 | | SHR-4 | SHR-5 | SHR-6 |
 |---|---|---|---|
 | Setting | 100 MWe-class superhot EGS modeled on Cape Station Phase I | Newberry NOAK scenario (SHR-3 with the coupled model and longer laterals) | 200 °C cell of the CATF SHR analysis, pumped |
-| Reservoir | 450 °C, 30 MPa at 3.5 km; numerical fractures | 450 °C at 4 km; numerical fractures | 200 °C at 5.12 km; Gringarten |
+| Reservoir | 450 °C, 30 MPa at 3.5 km; Gringarten with variable heat capacity | 450 °C at 4 km; Gringarten with variable heat capacity | 200 °C at 5.12 km; Gringarten |
 | Operating point | 10 MPa target → 71.4 kg/s per well | 60 kg/s prescribed | 60 kg/s prescribed |
 | Initial wellhead | 10.15 MPa, 319 °C, 2770 kJ/kg (vapor, 48 kJ/kg superheat) | 21.6 MPa, 391 °C, 2675 kJ/kg (vapor) | 1.65 MPa, 191 °C, liquid |
 | Pump | none (self-flowing 100 %) | none | 600 m, 0.44 MW per well |
@@ -646,7 +646,7 @@ percent; **medium** matters in some regimes; **low** is a numerical or reporting
 | K19 | Power cycle | Binary cycle: water working fluid at a fixed 1 MPa, hot-end pinch only, no feed-pump work. Flash cycle: fixed 1 MPa separator, brine discarded, fails below 1 MPa wellhead pressure. | medium |
 | K20 | Power cycle | _Fixed._ Cycle selection sends superheated wellheads below about 0.68 MPa to the binary cycle, although they are too cold to boil its working fluid at 1 MPa. The turbine model was then fed liquid and reported power, e.g. 1.74 MW for a 0.3 MPa wellhead at 10 kg/s. The cycle now fails for them (2.4). GEOPHIRES then stops with an error under cycle-only and correlation-first, and best-output takes another admissible plant path. | low |
 | K21 | Coupling | _Verified and fixed._ The reservoir model cooled the rock by one heat capacity of liquid water, taken between the injection and rock temperatures, while the well and the plant used steam-table enthalpy. In the hottest, steepest-gradient cells of the CATF SHR analysis the rock gave up about 18 % less heat than the well carried away at 400 °C and about 29 % less at 450 °C (under 2 % at 250 °C), so it cooled too slowly. The reservoir now uses the water's enthalpy gain (3.2). In SHR-4 this moved the first redrill from 17 to 11 years and added a second one. | high |
-| K22 | Coupling | _Fixed with the numerical fracture model (Reservoir Model 10)._ The Multiple Parallel Fractures model (Gringarten) assumes a constant water heat capacity. The real one rises steeply near the pseudo-critical temperature, so the produced water starts to cool earlier, and cools more gradually, than that model predicts. For a 400 °C well at 3.7 km (31 MPa) in the CATF SHR analysis, the numerical model gives a first 1 °C of cooling after about 3 years instead of 11. At 300 °C and below the difference is small. The models with a constant heat capacity (1, 2 and 3) remain available, with a warning where they do not apply. | high |
+| K22 | Coupling | _Fixed with Reservoir Model 10 (Gringarten with Variable Heat Capacity)._ The Multiple Parallel Fractures model (Gringarten) assumes a constant water heat capacity. The real one rises steeply near the pseudo-critical temperature, so the produced water starts to cool earlier, and cools more gradually, than that model predicts. For a 400 °C well at 3.7 km (31 MPa) in the CATF SHR analysis, the numerical model gives a first 1 °C of cooling after about 3 years instead of 11. At 300 °C and below the difference is small. The models with a constant heat capacity (1, 2 and 3) remain available, with a warning where they do not apply. | high |
 | K23 | Plant | _Fixed._ A time step interpolated between a supercritical and a two-phase solve has no steam quality, and the wet double flash took it as all steam. Its output could spike to nearly twice the correct value for a few time steps, and a wellfield sized on peak output then came out too small. The quality now comes from the time step's own pressure and enthalpy. | medium |
 
 ## 8 Questions for reviewers

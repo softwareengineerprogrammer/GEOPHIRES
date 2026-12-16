@@ -41,7 +41,7 @@
   ],
   "properties": {
     "Reservoir Model": {
-      "description": "0: Simple cylindrical; 1: Multiple Parallel Fractures (Gringarten); 2: 1-D Linear Heat Sweep; 3: Single Fracture m/A Thermal Drawdown; 4: Annual Percentage Thermal Drawdown; 5: User-Provided Temperature Profile; 6: TOUGH2 Simulator; 7: SUTRA; 8: SBT; 10: Multiple Parallel Fractures (Numerical)",
+      "description": "0: Simple cylindrical; 1: Multiple Parallel Fractures (Gringarten); 2: 1-D Linear Heat Sweep; 3: Single Fracture m/A Thermal Drawdown; 4: Annual Percentage Thermal Drawdown; 5: User-Provided Temperature Profile; 6: TOUGH2 Simulator; 7: SUTRA; 8: SBT; 10: Multiple Parallel Fractures (Gringarten with Variable Heat Capacity)",
       "type": "integer",
       "units": null,
       "category": "Reservoir",
@@ -96,7 +96,7 @@
         },
         {
           "name": "MULTIPLE_PARALLEL_FRACTURES_NUMERICAL",
-          "value": "Multiple Parallel Fractures (Numerical)",
+          "value": "Multiple Parallel Fractures (Gringarten with Variable Heat Capacity)",
           "int_value": 10
         }
       ]

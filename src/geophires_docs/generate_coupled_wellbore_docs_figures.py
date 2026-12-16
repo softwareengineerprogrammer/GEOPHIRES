@@ -292,8 +292,8 @@ class _Svg:
 
     # -- output -----------------------------------------------------------------------------------------------------
 
-    def save(self, name: str) -> Path:
-        path = _IMAGES_DIR / f'{_FIGURE_PREFIX}{name}.svg'
+    def save(self, name: str, prefix: str = _FIGURE_PREFIX) -> Path:
+        path = _IMAGES_DIR / f'{prefix}{name}.svg'
         svg = (
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.width:.0f} {self.height:.0f}" '
             f'width="{self.width:.0f}" height="{self.height:.0f}" font-family="{_FONT}" role="img" '
@@ -338,7 +338,7 @@ def model_chain_figure() -> Path:
         72,
         [
             '**Reservoir model',
-            '~any thermal model: numerical or Gringarten fractures, ...',
+            '~any thermal model, e.g. Gringarten fractures',
             'far-field temperature history T_{res}(t)',
         ],
         'geophires',
@@ -1100,8 +1100,8 @@ def _example_timesteps(name: str) -> list[dict]:
     return steps
 
 
-def _savefig(fig, name: str) -> Path:
-    path = _IMAGES_DIR / f'{_FIGURE_PREFIX}{name}.svg'
+def _savefig(fig, name: str, prefix: str = _FIGURE_PREFIX) -> Path:
+    path = _IMAGES_DIR / f'{prefix}{name}.svg'
     fig.savefig(path, bbox_inches='tight', metadata={'Date': None}, facecolor='white')
     print(f'wrote {path}')
     return path

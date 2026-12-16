@@ -140,7 +140,7 @@ class ReservoirModel(GeophiresInputEnum):
     SUTRA = 7, "SUTRA"
     SBT = 8, "SBT"
     # 9 was the Fimbul feedzone profile (removed before release)
-    MULTIPLE_PARALLEL_FRACTURES_NUMERICAL = 10, "Multiple Parallel Fractures (Numerical)"
+    MULTIPLE_PARALLEL_FRACTURES_NUMERICAL = 10, "Multiple Parallel Fractures (Gringarten with Variable Heat Capacity)"
 
     @staticmethod
     def get_reservoir_model_from_input_string(input_string: str):

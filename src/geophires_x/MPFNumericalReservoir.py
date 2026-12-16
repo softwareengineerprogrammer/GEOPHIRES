@@ -1,15 +1,16 @@
 """
-Multiple Parallel Fractures, solved numerically with the heat capacity of water varying with temperature.
+Multiple Parallel Fractures (Gringarten with Variable Heat Capacity): Gringarten's reservoir, solved numerically.
 
 The reservoir is the one of the Multiple Parallel Fractures model (Gringarten et al., 1975; MPFReservoir): identical,
 equally spaced parallel fractures, one-dimensional water flow along each, and heat conduction through the rock at right
 angles to the fractures, with no heat flow across the planes midway between them. Gringarten's solution in Laplace
 space needs a constant water heat capacity. That holds for liquid water well below the critical point (374 C, 22.1 MPa),
 but at supercritical pressures the heat capacity peaks near the pseudo-critical temperature: at 31 MPa it is about
-20 kJ/kg/K at 400 C, against an average of 5.3 between 63 and 400 C.
+21 kJ/kg/K at 400 C, against an average of 5.4 between 63 and 400 C.
 
 This model solves the same problem in the water's enthalpy, from the steam tables at the reservoir pressure, so it needs
-no heat capacity. Per unit of fracture width and for one fracture face:
+no heat capacity. With a constant heat capacity in their place, the result is Gringarten's
+(docs/Theoretical-Basis-for-GEOPHIRES.md has a comparison). Per unit of fracture width and for one fracture face:
 
 * water:  G dh/dx = q, with G the mass flow rate and q the heat flux from the rock;
 * rock:   rho c dT/dt = k d2T/dy2, with T = T_water at the face, no flux at the half spacing L, and q = k dT/dy.

@@ -6,7 +6,7 @@
 # the enthalpy and pressure of the wellhead stream, both modeled with the superhot-wellbore package:
 #   Scott, S.W. (2026), Thermo-hydraulic drivers of superhot geothermal well performance, Geothermics, 141, 103784,
 #   https://doi.org/10.1016/j.geothermics.2026.103784
-# The numerical fracture model supplies the thermal decline of the reservoir; the coupled inflow-wellbore production wellbore model
+# The fracture model supplies the thermal decline of the reservoir; the coupled inflow-wellbore production wellbore model
 # supplies the radial Darcy inflow, the isenthalpic expansion into the well and the bottom-to-surface thermohydraulic
 # wellbore simulation (friction, gravity, kinetic energy, conductive heat loss), and hence the wellhead pressure,
 # temperature and enthalpy; the Coupled Wellbore Power Cycle plant (Power Plant Type 10) converts that wellhead stream to
@@ -76,7 +76,7 @@ Reservoir Heat Capacity, 1000
 Reservoir Thermal Conductivity, 3.0
 Reservoir Porosity, 0.01
 
-Reservoir Model, 10, -- Multiple Parallel Fractures (Numerical): the fractured reservoir of the Gringarten model (Reservoir Model 1, used in Fervo_Project_Cape-6) with the heat capacity of water at each temperature. At 30 MPa it peaks near 400 deg.C, which a constant heat capacity cannot represent.
+Reservoir Model, 10, -- Multiple Parallel Fractures (Gringarten with Variable Heat Capacity): the same fractures as Reservoir Model 1 (Gringarten, used in Fervo_Project_Cape-6), with the heat capacity of water at each temperature. At 30 MPa it peaks near 400 deg.C, which a constant heat capacity cannot represent.
 Reservoir Volume Option, 1, -- FRAC_NUM_SEP: Reservoir volume calculated with fracture separation and number of fractures as input
 
 # Fracture parameterization as in Fervo_Project_Cape-6. It defines the thermal decline and, through the

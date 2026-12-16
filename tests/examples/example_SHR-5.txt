@@ -9,7 +9,7 @@
 
 
 # ******************** RESERVOIR ********************
-Reservoir Model, 10, -- Multiple Parallel Fractures (Numerical): the fractured reservoir of the Gringarten model (Reservoir Model 1, used in example_SHR-3) with the heat capacity of water at each temperature. At 33 MPa it peaks near 400 deg.C, which a constant heat capacity cannot represent.
+Reservoir Model, 10, -- Multiple Parallel Fractures (Gringarten with Variable Heat Capacity): the same fractures as Reservoir Model 1 (Gringarten, used in example_SHR-3), with the heat capacity of water at each temperature. At 33 MPa it peaks near 400 deg.C, which a constant heat capacity cannot represent.
 
 Reservoir Depth, 4
 Reservoir Density, 2700

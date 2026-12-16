@@ -139,7 +139,7 @@ class Model(object):
                 self.reserv: SBTReservoir = SBTReservoir(self)
                 self.wellbores: SBTWellbores = SBTWellbores(self)
                 self.economics: SBTEconomics = SBTEconomics(self)
-            elif self.InputParameters['Reservoir Model'].sValue in ['10', 'Multiple Parallel Fractures (Numerical)']:
+            elif self.InputParameters['Reservoir Model'].sValue in ['10', 'Multiple Parallel Fractures (Gringarten with Variable Heat Capacity)']:
                 self.reserv: MPFNumericalReservoir = MPFNumericalReservoir(self)
 
         # Now handle the special cases for all AGS cases (CLGS, SBT, or CLGS)

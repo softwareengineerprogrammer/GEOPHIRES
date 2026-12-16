@@ -273,7 +273,8 @@ class MPFNumericalReservoirTestCase(BaseTestCase):
             )
         )
         self.assertEqual(
-            'Multiple Parallel Fractures Model (Numerical)', result.result['RESERVOIR PARAMETERS']['Reservoir Model']
+            'Multiple Parallel Fractures Model (Gringarten with Variable Heat Capacity)',
+            result.result['RESERVOIR PARAMETERS']['Reservoir Model'],
         )
         self.assertIn('Fracture separation', result.result['RESERVOIR PARAMETERS'])
         self.assertGreater(result.result['ENGINEERING PARAMETERS']['Number of times redrilling']['value'], 0)
