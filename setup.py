@@ -88,6 +88,9 @@ setup(
         'pylocker',
         'nrel-pysam',
         'tabulate',
+        # A release tag, so that every install matches the example_SHR-4, -5 and -6 outputs. Bump it in the same change
+        # that regenerates them (CoupledWellBores.SUPERHOT_WELLBORE_RELEASE names the same tag).
+        'superhot-wellbore @ git+https://github.com/softwareengineerprogrammer/superhot-wellbore/@v1.1.0#egg=superhot-wellbore',
     ],
     extras_require={
         # eg:
