@@ -39,7 +39,7 @@ history; the coupled model provides everything between the far field and the wel
 ## Reviewer guide
 
 **How to respond.** Comment on the pull request or send notes, citing the question IDs in section 8 (R1–R14) and the
-known-issue IDs in section 7 (K1–K22). Each question states what the model assumes now and what we would change
+known-issue IDs in section 7 (K1–K23). Each question states what the model assumes now and what we would change
 depending on the answer.
 
 **Where to focus by expertise:**
