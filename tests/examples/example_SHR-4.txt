@@ -15,8 +15,7 @@
 # the reservoir decline is computed at that flow rate, and the flow rate is then held constant while the wellhead
 # conditions respond to the reservoir decline, since GEOPHIRES carries one flow rate per well.
 #
-# Requires the superhot-wellbore package:
-#   pip install git+https://github.com/softwareengineerprogrammer/superhot-wellbore.git@geophires-client
+# Requires the coupled-wellbore extra of the GEOPHIRES installation: see Coupled Wellbore Model (beta) in INSTALL.rst.
 
 # *** ECONOMIC/FINANCIAL PARAMETERS ***
 # *************************************

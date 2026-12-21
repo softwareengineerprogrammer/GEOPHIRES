@@ -82,8 +82,15 @@ Power Plant Type, 10                        -- Coupled Wellbore Power Cycle (opt
 Production Wellhead Pressure, 10 MPa        -- or: Production Flow Rate per Well, 60
 ```
 
-The model requires the superhot-wellbore package, which the GEOPHIRES installation normally installs. To install it
-separately:
+The model requires the superhot-wellbore package. GEOPHIRES does not install it by default: it is the
+`coupled-wellbore` extra of the GEOPHIRES installation. In an editable installation, run this in the GEOPHIRES
+directory:
+
+```
+pip install -e ".[coupled-wellbore]"
+```
+
+To install the package on its own:
 
 ```
 pip install git+https://github.com/softwareengineerprogrammer/superhot-wellbore.git@v1.1.0

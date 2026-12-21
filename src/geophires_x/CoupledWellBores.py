@@ -72,7 +72,9 @@ a steam-dominated wellhead stream.
 Repeated solves of the same production history within one process (goal seeking on the number of wells re-evaluates
 the same reservoir decline) reuse the wellbore solution from a small in-process memo keyed on the request.
 
-superhot-wellbore is an optional dependency. Install it with::
+superhot-wellbore is an optional dependency: the coupled-wellbore extra of the GEOPHIRES installation (INSTALL.rst).
+In an editable installation, install it with ``pip install -e ".[coupled-wellbore]"``. To install the package on its
+own::
 
     pip install git+https://github.com/softwareengineerprogrammer/superhot-wellbore.git@v1.1.0
 
@@ -125,8 +127,9 @@ SUPERHOT_WELLBORE_RELEASE = 'v1.1.0'
 """The superhot-wellbore release tag that GEOPHIRES depends on (setup.py) and that the example outputs were made with."""
 
 SUPERHOT_WELLBORE_INSTALL_HINT = (
-    f'{COUPLED_WELLBORE_MODEL_LABEL} requires the superhot-wellbore package, which is not installed. Install it '
-    'with: pip install '
+    f'{COUPLED_WELLBORE_MODEL_LABEL} requires the superhot-wellbore package, which is not installed. It is the '
+    'coupled-wellbore extra of the GEOPHIRES installation: pip install -e ".[coupled-wellbore]" in an editable '
+    'installation, or pip install '
     f'git+https://github.com/softwareengineerprogrammer/superhot-wellbore.git@{SUPERHOT_WELLBORE_RELEASE}'
 )
 

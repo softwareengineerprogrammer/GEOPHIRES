@@ -11,8 +11,7 @@
 # liquid wellhead (about 191 deg.C) is served by GEOPHIRES's supercritical ORC correlation (correlation_orc plant
 # path), so the plant is costed as a supercritical ORC plant.
 #
-# Requires the superhot-wellbore package:
-#   pip install git+https://github.com/softwareengineerprogrammer/superhot-wellbore.git@geophires-client
+# Requires the coupled-wellbore extra of the GEOPHIRES installation: see Coupled Wellbore Model (beta) in INSTALL.rst.
 
 # ******************** RESERVOIR ********************
 Reservoir Model, 1, -- Multiple Parallel Fractures Model (Gringarten et al., 1975)

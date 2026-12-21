@@ -11,6 +11,13 @@ def read(*names, **kwargs):
         return fh.read()
 
 
+# The Coupled Wellbore Model (beta): Production Wellbore Model 2 and Power Plant Type 10. An extra while the model is in
+# beta. A release tag, so that every install matches the example_SHR-4, -5 and -6 outputs. Bump it in the same change
+# that regenerates them (CoupledWellBores.SUPERHOT_WELLBORE_RELEASE names the same tag).
+coupled_wellbore_requirements = [
+    'superhot-wellbore @ git+https://github.com/softwareengineerprogrammer/superhot-wellbore/@v1.1.0#egg=superhot-wellbore',
+]
+
 setup(
     name='geophires-x',
     version='3.21.5',
@@ -88,14 +95,12 @@ setup(
         'pylocker',
         'nrel-pysam',
         'tabulate',
-        # A release tag, so that every install matches the example_SHR-4, -5 and -6 outputs. Bump it in the same change
-        # that regenerates them (CoupledWellBores.SUPERHOT_WELLBORE_RELEASE names the same tag).
-        'superhot-wellbore @ git+https://github.com/softwareengineerprogrammer/superhot-wellbore/@v1.1.0#egg=superhot-wellbore',
     ],
     extras_require={
         # eg:
         #   "rst": ["docutils>=0.11"],
         #   ":python_version=="2.6"": ["argparse"],
+        'coupled-wellbore': coupled_wellbore_requirements,
         'development': [
             'tox',
             'pre-commit',
@@ -103,6 +108,7 @@ setup(
             'sphinx_py3doc_enhanced_theme',
             'opencv-python',  # generate_fervo_project_red_2026_docs
             'jinja2',  # generate_fervo_project_cape_7_md
+            *coupled_wellbore_requirements,  # so that the coupled wellbore model's tests and examples run
         ],
     },
 )
