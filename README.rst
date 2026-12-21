@@ -455,6 +455,14 @@ Example-specific web interface deeplinks are listed in the Link column.
      - `example_SHR-4.txt <tests/examples/example_SHR-4.txt>`__
      - `.out <tests/examples/example_SHR-4.out>`__
      - \*\*
+   * - Superhot Rock (SHR) Example 5: Newberry Volcano NOAK SHR Scenario with the Coupled Wellbore Model
+     - `example_SHR-5.txt <tests/examples/example_SHR-5.txt>`__
+     - `.out <tests/examples/example_SHR-5.out>`__
+     - \*\*
+   * - Superhot Rock (SHR) Example 6: Pumped 200 °C EGS Wells with the Coupled Wellbore Model
+     - `example_SHR-6.txt <tests/examples/example_SHR-6.txt>`__
+     - `.out <tests/examples/example_SHR-6.out>`__
+     - \*\*
    * -  
      -  
      -  
