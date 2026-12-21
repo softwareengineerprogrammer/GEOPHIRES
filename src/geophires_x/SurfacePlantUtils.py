@@ -8,8 +8,9 @@ MAX_CONSTRUCTION_YEARS = 15
 
 # Utilization efficiency (etau) and reinjection temperature quadratics of the liquid-water plant correlations, keyed
 # on the plant type name and on whether the ambient temperature is below 15 degC (the lower and upper fits are then
-# blended on the ambient temperature as in SurfacePlant.reinjection_temperature). The coefficients are those of
-# SurfacePlantSupercriticalORC.Calculate and SurfacePlantDoubleFlash.Calculate.
+# blended on the ambient temperature as in SurfacePlant.reinjection_temperature). This is the only definition of these
+# coefficients: SurfacePlantSupercriticalORC.Calculate and SurfacePlantDoubleFlash.Calculate read them from here with
+# liquid_plant_correlation_coefficients, as does liquid_plant_correlation below.
 _LIQUID_PLANT_COEFFICIENTS = {
     PlantType.SUPER_CRITICAL_ORC.name: {
         True: dict(
@@ -99,6 +100,21 @@ def availability_water_MJ_per_kg(T0: float, T1, T2) -> np.ndarray:
     )
 
 
+def liquid_plant_correlation_coefficients(plant_type: PlantType, T_ambient: float) -> dict:
+    """
+    Coefficients of the utilization efficiency (C01, C11, C21, D01, D11, D21) and reinjection temperature (C02, C12,
+    C22, D02, D12, D22) quadratics of a liquid-water power plant correlation, named as the parameters of
+    SurfacePlant.reinjection_temperature.
+
+    :param plant_type: PlantType.SUPER_CRITICAL_ORC or PlantType.DOUBLE_FLASH
+    :param T_ambient: ambient temperature [degC]; the fits below 15 degC differ from those at and above it
+    """
+    if plant_type.name not in _LIQUID_PLANT_COEFFICIENTS:
+        raise ValueError(f'No liquid plant correlation for {plant_type}')
+
+    return dict(_LIQUID_PLANT_COEFFICIENTS[plant_type.name][float(T_ambient) < 15.0])
+
+
 def liquid_plant_correlation(T_entering: np.ndarray, T_ambient: float, plant_type: PlantType) -> tuple:
     """
     GEOPHIRES's liquid-water power plant correlations evaluated at the plant entering temperature(s), without the side
@@ -110,12 +126,9 @@ def liquid_plant_correlation(T_entering: np.ndarray, T_ambient: float, plant_typ
     :return: (availability [MJ/kg] of the liquid at T_entering relative to the ambient dead state, utilization
         efficiency etau [-], reinjection temperature [degC]); each an array shaped like T_entering
     """
-    if plant_type.name not in _LIQUID_PLANT_COEFFICIENTS:
-        raise ValueError(f'No liquid plant correlation for {plant_type}')
-
     T = np.asarray(T_entering, dtype=float)
     T_ambient = float(T_ambient)
-    c = _LIQUID_PLANT_COEFFICIENTS[plant_type.name][T_ambient < 15.0]
+    c = liquid_plant_correlation_coefficients(plant_type, T_ambient)
 
     availability = availability_water_MJ_per_kg(T_ambient, T, T_ambient)
 
