@@ -216,7 +216,7 @@ class GeophiresXTestCase(BaseTestCase):
                 for line in f:
                     parts = [it.strip() for it in line.split(',')]
                     if len(parts) > 1 and parts[0] == PRODUCTION_WELLBORE_MODEL_PARAMETER_NAME:
-                        return parts[1] == str(ProductionWellboreModel.COUPLED_INFLOW_WELLBORE.int_value)
+                        return parts[1] == str(ProductionWellboreModel.COUPLED_WELLBORE.int_value)
             return False
 
         # fmt:off

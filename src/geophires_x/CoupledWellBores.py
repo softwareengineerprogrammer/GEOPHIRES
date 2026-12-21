@@ -1,5 +1,5 @@
 """
-Coupled inflow-wellbore production wellbore model (Production Wellbore Model, 2).
+Coupled wellbore model (Production Wellbore Model, 2).
 
 Couples GEOPHIRES to the superhot-wellbore package (Scott, 2026), which solves a steady-state production
 well: radial Darcy inflow from the far-field reservoir state, a bottom-to-surface thermohydraulic wellbore march
@@ -119,8 +119,8 @@ import geophires_x.Model as Model
 
 COUPLED_WELLBORE_MODEL_LABEL = (
     f'{PRODUCTION_WELLBORE_MODEL_PARAMETER_NAME} '
-    f'{ProductionWellboreModel.COUPLED_INFLOW_WELLBORE.int_value} '
-    f'({ProductionWellboreModel.COUPLED_INFLOW_WELLBORE.value})'
+    f'{ProductionWellboreModel.COUPLED_WELLBORE.int_value} '
+    f'({ProductionWellboreModel.COUPLED_WELLBORE.value})'
 )
 
 SUPERHOT_WELLBORE_RELEASE = 'v1.1.0'
@@ -243,10 +243,9 @@ class CoupledWellBores(WellBores):
             DefaultValue=8,
             AllowableRange=list(range(0, 1001)),
             UnitType=Units.NONE,
-            ToolTipText='Maximum number of coupled inflow-wellbore solves over the plant lifetime (or per redrilling '
-            'period) in the coupled wellbore model. Each solve takes seconds; time steps in between are '
-            'linearly interpolated. Use 0 to solve at every time step. A reservoir that does not decline is solved '
-            'once regardless.',
+            ToolTipText='Maximum number of solves of the coupled wellbore model over the plant lifetime (or per '
+            'redrilling period). Each solve takes seconds; time steps in between are linearly interpolated. Use 0 to '
+            'solve at every time step. A reservoir that does not decline is solved once regardless.',
         )
 
         self.production_pump = self.ParameterDict[self.production_pump.Name] = strParameter(
@@ -504,7 +503,7 @@ class CoupledWellBores(WellBores):
     def Calculate(self, model: Model) -> None:
         """
         Run the standard wellbore calculation, determine the initial operating point of the well, re-run the
-        reservoir model with the resulting flow rate if it was solved for, and solve the coupled inflow-wellbore
+        reservoir model with the resulting flow rate if it was solved for, and solve the coupled wellbore
         model along the final far-field pressure and temperature histories.
         """
         model.logger.info(f'Init {str(__class__)}: {sys._getframe().f_code.co_name}')
@@ -774,7 +773,7 @@ class CoupledWellBores(WellBores):
                 raise ValueError(
                     f'{COUPLED_WELLBORE_MODEL_LABEL} needs either {self.prodwellflowrate.Name} (prescribed flow rate) or '
                     f'{self.ppwellhead.Name} (target wellhead pressure), not both, when {self.production_pump.Name} '
-                    'is never: the coupled inflow-wellbore model computes the other one.'
+                    'is never: the coupled wellbore model computes the other one.'
                 )
             self._pump_target_whp_MPa = float(self.ppwellhead.quantity().to('MPa').magnitude)
 
@@ -833,7 +832,7 @@ class CoupledWellBores(WellBores):
         pressure_history_kPa: np.ndarray,
     ):
         """
-        Solve the coupled inflow-wellbore model at the held flow rate along the far-field pressure history and the
+        Solve the coupled wellbore model at the held flow rate along the far-field pressure history and the
         (possibly redrilled) far-field temperature history in Reservoir Temperature History, over the GEOPHIRES time
         vector.
 
@@ -963,7 +962,7 @@ class CoupledWellBores(WellBores):
             flags = ', '.join(ts.pump_flags) if ts.pump_flags else 'none'
             detail = (
                 f'at t = {ts.time_yr:.2f} yr (reservoir {ts.P_reservoir_MPa:.2f} MPa, {ts.T_reservoir_C:.1f} C)'
-                f': {ts.message or "the coupled inflow-wellbore model failed"}; pump flags: {flags}'
+                f': {ts.message or "the coupled wellbore model failed"}; pump flags: {flags}'
             )
             if ts.pumped or ts.pump_depth_m > 0:
                 detail += (

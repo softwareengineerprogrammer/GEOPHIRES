@@ -493,7 +493,7 @@ Example-specific web interface deeplinks are listed in the Link column.
    <embed>
       <i>* TOUGH2 is not currently supported in the web interface. Comment on <a href="https://github.com/softwareengineerprogrammer/geothermal-ui/issues/15">this tracking issue</a> to request web interface support for TOUGH2.</i>
       <br/>
-      <i>** Production Wellbore Model 2 (Coupled Inflow-Wellbore) requires the optional <a href="https://github.com/softwareengineerprogrammer/superhot-wellbore">superhot-wellbore</a> package (the <code>coupled-wellbore</code> installation extra) and is not currently supported in the web interface.</i>
+      <i>** Production Wellbore Model 2 (Coupled Wellbore) requires the optional <a href="https://github.com/softwareengineerprogrammer/superhot-wellbore">superhot-wellbore</a> package (the <code>coupled-wellbore</code> installation extra) and is not currently supported in the web interface.</i>
    </embed>
 
 

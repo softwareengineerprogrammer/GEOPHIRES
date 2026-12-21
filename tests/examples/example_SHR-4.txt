@@ -6,7 +6,7 @@
 # the enthalpy and pressure of the wellhead stream, both modeled with the superhot-wellbore package:
 #   Scott, S.W. (2026), Thermo-hydraulic drivers of superhot geothermal well performance, Geothermics, 141, 103784,
 #   https://doi.org/10.1016/j.geothermics.2026.103784
-# The fracture model supplies the thermal decline of the reservoir; the coupled inflow-wellbore production wellbore model
+# The fracture model supplies the thermal decline of the reservoir; the coupled wellbore model
 # supplies the radial Darcy inflow, the isenthalpic expansion into the well and the bottom-to-surface thermohydraulic
 # wellbore simulation (friction, gravity, kinetic energy, conductive heat loss), and hence the wellhead pressure,
 # temperature and enthalpy; the Coupled Wellbore Power Cycle plant (Power Plant Type 10) converts that wellhead stream to

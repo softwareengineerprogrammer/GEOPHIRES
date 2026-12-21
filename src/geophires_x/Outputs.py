@@ -471,7 +471,7 @@ class Outputs:
                         f.write(f'      Average {model.wellbores.ProdTempDrop.display_name}:        {np.average(model.wellbores.ProdTempDrop.value):10.1f} {model.wellbores.ProdTempDrop.PreferredUnits.value}\n')
                     elif getattr(model.wellbores, 'uses_coupled_wellbore_model', False):
                         f.write('      Production Wellbore Model = '
-                                f'{ProductionWellboreModel.COUPLED_INFLOW_WELLBORE.display_name} (beta)\n')
+                                f'{ProductionWellboreModel.COUPLED_WELLBORE.display_name} (beta)\n')
                         f.write(f'      Average {model.wellbores.ProdTempDrop.display_name}:        {np.average(model.wellbores.ProdTempDrop.value):10.1f} {model.wellbores.ProdTempDrop.CurrentUnits.value}\n')
                         wb = model.wellbores
                         f.write(f'      {Outputs._field_label("Wellhead Fluid Phase", 56)}{wb.coupled_wellhead_phase.value}\n')

@@ -296,7 +296,7 @@ class SurfacePlant:
             ToolTipText="Specify the type of physical plant. " +
                         '; '.join([f'{it.int_value}: {it.value}' for it in PlantType]) +
                         f'. {PlantType.COUPLED_WELLBORE.int_value} is in beta and requires Production Wellbore '
-                        'Model 2 (Coupled Inflow-Wellbore).'
+                        'Model 2 (Coupled Wellbore).'
         )
         self.pump_efficiency = self.ParameterDict[self.pump_efficiency.Name] = floatParameter(
             "Circulation Pump Efficiency",

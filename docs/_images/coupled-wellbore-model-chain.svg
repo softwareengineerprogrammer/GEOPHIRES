@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" width="1000" height="700" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
-<title id="title">Coupled inflow-wellbore model in the GEOPHIRES calculation chain</title>
+<title id="title">Coupled wellbore model in the GEOPHIRES calculation chain</title>
 <desc id="desc">GEOPHIRES modules run top to bottom; the coupled wellbore model sends one request per production history to superhot-wellbore and receives a production profile with the wellhead state at every time step.</desc>
 <defs><marker id="arrow-616e7c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.5 L10,5 L0,9.5 z" fill="#616e7c"/></marker></defs>
 <rect width="100%" height="100%" fill="#ffffff"/>

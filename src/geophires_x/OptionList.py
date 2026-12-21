@@ -189,7 +189,7 @@ class ProductionWellboreModel(GeophiresInputEnum):
 
     CONSTANT_TEMPERATURE_DROP = 0, 'Constant Temperature Drop'
     RAMEY = 1, 'Ramey'
-    COUPLED_INFLOW_WELLBORE = 2, 'Coupled Inflow-Wellbore'
+    COUPLED_WELLBORE = 2, 'Coupled Wellbore'
 
     @staticmethod
     def from_input_string(input_string: str):

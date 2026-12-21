@@ -1,6 +1,6 @@
 # Coupled Wellbore Model (beta)
 
-_Production Wellbore Model 2 (Coupled Inflow-Wellbore) and Power Plant Type 10 (Coupled Wellbore Power Cycle)_
+_Production Wellbore Model 2 (Coupled Wellbore) and Power Plant Type 10 (Coupled Wellbore Power Cycle)_
 
 > **Status: beta.** The model and its results may change between GEOPHIRES releases while subject-matter experts review
 > it. This page is a draft for that review. It documents the model as implemented, including its idealizations and the
@@ -18,7 +18,7 @@ own, or delivers superheated or supercritical fluid to the surface. That is the 
 reservoirs above the critical temperature of water (374 °C), and also of many conventional wells hotter than about
 250 °C.
 
-The coupled inflow-wellbore model replaces the three steps with one steady-state simulation of the well, from the
+The coupled wellbore model replaces the three steps with one steady-state simulation of the well, from the
 far-field reservoir to the wellhead. The simulation is done by the
 [superhot-wellbore](https://github.com/softwareengineerprogrammer/superhot-wellbore) package (Scott, 2026). It
 couples:
@@ -68,7 +68,7 @@ Section 5 summarizes them.
 
 ## 1 Overview
 
-![Coupled inflow-wellbore model in the GEOPHIRES calculation chain](_images/coupled-wellbore-model-chain.svg)
+![Coupled wellbore model in the GEOPHIRES calculation chain](_images/coupled-wellbore-model-chain.svg)
 
 _Figure 1. Where the coupled model sits in a GEOPHIRES run. `CoupledWellBores` translates GEOPHIRES parameters into
 a superhot-wellbore request, solves the production history, and writes the results back into the standard wellbore
@@ -77,7 +77,7 @@ outputs that the surface plant and economics read._
 ### Enabling the model
 
 ```
-Production Wellbore Model, 2                -- Coupled Inflow-Wellbore
+Production Wellbore Model, 2                -- Coupled Wellbore
 Power Plant Type, 10                        -- Coupled Wellbore Power Cycle (optional; see section 4)
 Production Wellhead Pressure, 10 MPa        -- or: Production Flow Rate per Well, 60
 ```
@@ -98,7 +98,7 @@ pip install git+https://github.com/softwareengineerprogrammer/superhot-wellbore.
 
 ### What changes compared with the standard wellbore model
 
-| Quantity | Standard GEOPHIRES | Coupled inflow-wellbore model |
+| Quantity | Standard GEOPHIRES | Coupled wellbore model |
 |---|---|---|
 | Reservoir drawdown | `ΔP = ṁ / PI` (Productivity Index) | radial Darcy flow with transmissivity `k·b`, fluid properties evaluated at the flowing state (2.1) |
 | Flow rate per well | input | input, or solved for a target wellhead pressure at the start of production (3.4) |
@@ -116,7 +116,7 @@ The equations in this section are those of superhot-wellbore (Scott, 2026). They
 at one far-field reservoir state, i.e. as a steady state. Section 3 describes how GEOPHIRES strings these steady
 states along the plant lifetime.
 
-![Coupled inflow-wellbore model: geometry and governing equations](_images/coupled-wellbore-well-schematic.svg)
+![Coupled wellbore model: geometry and governing equations](_images/coupled-wellbore-well-schematic.svg)
 
 _Figure 2. Geometry and governing equations. All quantities are per production well. `ṁ` is the mass flow rate and
 `z` is positive upward._
@@ -337,7 +337,7 @@ _The formation temperature (grey) is the static geotherm used for heat loss._
 
 ### 3.1 Calculation sequence
 
-![Calculation sequence of the coupled inflow-wellbore production wellbore model](_images/coupled-wellbore-calculation-sequence.svg)
+![Calculation sequence of the coupled wellbore model](_images/coupled-wellbore-calculation-sequence.svg)
 
 _Figure 5. Calculation sequence in `CoupledWellBores.read_parameters` and `CoupledWellBores.Calculate`._
 

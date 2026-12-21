@@ -159,19 +159,19 @@ class Model(object):
                     self.economics: AGSEconomics = AGSEconomics(self)
                     self.outputs: AGSOutputs = AGSOutputs(self, output_file=output_file)
 
-        # Coupled inflow-wellbore production wellbore model (superhot-wellbore package) in place of the standard
+        # Coupled wellbore model (superhot-wellbore package) in place of the standard
         # wellbore model. Dispatched on the raw input value because the wellbore class must be chosen before any
         # parameter is read; WellBores.read_parameters reconciles the selector with Ramey Production Wellbore Model.
         _coupled = self.InputParameters.get(PRODUCTION_WELLBORE_MODEL_PARAMETER_NAME)
-        if _coupled is not None and _coupled.sValue == str(ProductionWellboreModel.COUPLED_INFLOW_WELLBORE.int_value):
+        if _coupled is not None and _coupled.sValue == str(ProductionWellboreModel.COUPLED_WELLBORE.int_value):
             if type(self.wellbores) is not WellBores:
                 raise ValueError(
                     f'{PRODUCTION_WELLBORE_MODEL_PARAMETER_NAME} '
-                    f'{ProductionWellboreModel.COUPLED_INFLOW_WELLBORE.int_value} '
-                    f'({ProductionWellboreModel.COUPLED_INFLOW_WELLBORE.value}) cannot be combined with the SUTRA, '
+                    f'{ProductionWellboreModel.COUPLED_WELLBORE.int_value} '
+                    f'({ProductionWellboreModel.COUPLED_WELLBORE.value}) cannot be combined with the SUTRA, '
                     f'SBT or AGS wellbore models.'
                 )
-            self.logger.info('Setup the coupled inflow-wellbore production wellbore model')
+            self.logger.info('Setup the coupled wellbore model')
             self.wellbores: CoupledWellBores = CoupledWellBores(self)
 
         # initialize the right Power Plant Type

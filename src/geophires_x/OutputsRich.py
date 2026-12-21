@@ -414,7 +414,7 @@ def print_outputs_rich(
             else:
                 reservoir_stimulation_results.append(
                     OutputTableItem('Production Wellbore Model',
-                                    ProductionWellboreModel.COUPLED_INFLOW_WELLBORE.display_name))
+                                    ProductionWellboreModel.COUPLED_WELLBORE.display_name))
             reservoir_stimulation_results.append(OutputTableItem('Average Production Well Temperature Drop',
                                                                  '{0:10.1f}'.format(np.average(
                                                                      model.wellbores.ProdTempDrop.value)),

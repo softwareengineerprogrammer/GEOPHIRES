@@ -317,7 +317,7 @@ def model_chain_figure() -> Path:
     svg = _Svg(
         1000,
         700,
-        'Coupled inflow-wellbore model in the GEOPHIRES calculation chain',
+        'Coupled wellbore model in the GEOPHIRES calculation chain',
         'GEOPHIRES modules run top to bottom; the coupled wellbore model sends one request per production history '
         'to superhot-wellbore and receives a production profile with the wellhead state at every time step.',
     )
@@ -487,7 +487,7 @@ def calculation_sequence_figure() -> Path:
     svg = _Svg(
         1000,
         1170,
-        'Calculation sequence of the coupled inflow-wellbore production wellbore model',
+        'Calculation sequence of the coupled wellbore model',
         'Flowchart from reading the parameters through the reservoir model, the operating point, the standard '
         'wellbore pass, the coupled solves along the production history and the failure checks to the surface plant.',
     )
@@ -643,7 +643,7 @@ def well_schematic_figure() -> Path:
     svg = _Svg(
         1000,
         760,
-        'Coupled inflow-wellbore model: geometry and governing equations',
+        'Coupled wellbore model: geometry and governing equations',
         'Schematic of a production well from the feedzone to the wellhead with radial Darcy inflow, the wellbore '
         'control volume, heat loss to the formation, flashing and an optional pump, beside the governing equations.',
     )

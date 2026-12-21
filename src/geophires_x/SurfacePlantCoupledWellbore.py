@@ -1,7 +1,7 @@
 """
 Coupled Wellbore Power Cycle surface plant (Power Plant Type 10).
 
-Electricity generation from the wellhead state computed by the coupled inflow-wellbore production wellbore model
+Electricity generation from the wellhead state computed by the coupled wellbore model
 (Production Wellbore Model 2). Three plant policies (Coupled Wellbore Plant Policy):
 
 * cycle-only: the coupled-wellbore power cycle (superhot-wellbore; Scott, 2026; DiPippo, 2012/2016) at every time
@@ -40,7 +40,7 @@ usual. The power cycle parameters follow the superhot-wellbore defaults (flash s
 Temperature and the binary cycle rejects the geofluid at Injection Temperature, so that its heat balance agrees with
 GEOPHIRES'. Heat extraction is enthalpy based, as the wellhead stream is generally not liquid.
 
-Requires Production Wellbore Model 2 (Coupled Inflow-Wellbore) and supports the electricity end-use only. The plant
+Requires Production Wellbore Model 2 (Coupled Wellbore) and supports the electricity end-use only. The plant
 is costed with the conventional correlation of the plant path that serves most of the plant lifetime (supercritical
 ORC for the ORC correlation and the coupled-wellbore binary cycle, double flash for the double-flash correlation and
 the wet double flash, single flash for the coupled-wellbore flash cycle), unless Capital Cost for Power Plant for

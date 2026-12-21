@@ -851,7 +851,7 @@ class WellBores:
             + '. Supersedes Ramey Production Wellbore Model, which is retained for backwards compatibility and takes '
             'effect when this parameter is not given. '
             f'{ProductionWellboreModel.CONSTANT_TEMPERATURE_DROP.int_value} applies Production Wellbore Temperature '
-            f'Drop. {ProductionWellboreModel.COUPLED_INFLOW_WELLBORE.int_value} (beta) solves the reservoir inflow and the '
+            f'Drop. {ProductionWellboreModel.COUPLED_WELLBORE.int_value} (beta) solves the reservoir inflow and the '
             'wellbore together, so that the production flow rate, wellhead pressure and wellhead phase are results '
             'rather than inputs; it requires the superhot-wellbore package and is configured by the Coupled Wellbore '
             'parameters.',
@@ -1061,8 +1061,8 @@ class WellBores:
             'the reservoir, i.e. the enthalpy of water at the reservoir output temperature minus its enthalpy at the '
             'injection temperature, both at the initial reservoir pressure. For superhot reservoirs, where a small '
             'temperature drop near the pseudo-critical temperature can be a large loss of heat. The coupled '
-            'inflow-wellbore production wellbore model uses the reservoir output temperature in place of the produced '
-            'temperature, because its wellhead temperature is only known after the redrilled history is solved.',
+            'wellbore model uses the reservoir output temperature in place of the produced temperature, because its '
+            'wellhead temperature is only known after the redrilled history is solved.',
         )
         self.redrilling_min_remaining_lifetime = self.ParameterDict[self.redrilling_min_remaining_lifetime.Name] = floatParameter(
             "Minimum Remaining Plant Lifetime for Redrilling",
@@ -1592,15 +1592,15 @@ class WellBores:
 
         if getattr(self, 'uses_coupled_wellbore_model', False):
             # Model.__init__ has already swapped in the coupled wellbore class; that cannot be undone here.
-            selector.value = ProductionWellboreModel.COUPLED_INFLOW_WELLBORE
+            selector.value = ProductionWellboreModel.COUPLED_WELLBORE
             return
 
-        if selector.value is ProductionWellboreModel.COUPLED_INFLOW_WELLBORE:
+        if selector.value is ProductionWellboreModel.COUPLED_WELLBORE:
             # Model.__init__ matches the raw value exactly, so e.g. '2.0' reaches here without the class swap.
             msg = (
-                f'{selector.Name} {ProductionWellboreModel.COUPLED_INFLOW_WELLBORE.int_value} '
-                f'({ProductionWellboreModel.COUPLED_INFLOW_WELLBORE.value}) was not applied. It must be given as the '
-                f'exact integer {ProductionWellboreModel.COUPLED_INFLOW_WELLBORE.int_value}, and cannot be combined '
+                f'{selector.Name} {ProductionWellboreModel.COUPLED_WELLBORE.int_value} '
+                f'({ProductionWellboreModel.COUPLED_WELLBORE.value}) was not applied. It must be given as the '
+                f'exact integer {ProductionWellboreModel.COUPLED_WELLBORE.int_value}, and cannot be combined '
                 f'with the SUTRA, SBT or AGS wellbore models.'
             )
             model.logger.error(msg)

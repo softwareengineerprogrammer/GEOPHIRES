@@ -1,4 +1,4 @@
-# Example: Superhot Rock (SHR) 6: Pumped 200 deg.C EGS Well with the coupled inflow-wellbore production wellbore model
+# Example: Superhot Rock (SHR) 6: Pumped 200 deg.C EGS Well with the coupled wellbore model
 #
 # The 200 deg.C / 36.7 deg.C/km cell of the CATF SHR LCOE analysis (catf-shr-base) run through the same production
 # wellbore chain as the superhot cells (example_SHR-4, example_SHR-5): Gringarten reservoir, the superhot-wellbore
@@ -61,7 +61,7 @@ Coupled Wellbore Pump Envelope, flag, -- A pump outside the depth / intake tempe
 Coupled Wellbore Pump Maximum Depth, 1500
 Coupled Wellbore Pump Maximum Intake Temperature, 250
 Coupled Wellbore Minimum Self-Flow Wellhead Pressure, 1000, -- [kPa]
-Coupled Wellbore Maximum Solve Points, 4, -- Coupled inflow-wellbore solves per redrilling period; each takes seconds.
+Coupled Wellbore Maximum Solve Points, 4, -- Coupled wellbore solves per redrilling period; each takes seconds.
 
 # ******************** SURFACE PLANT ********************
 End-Use Option, 1, -- Electricity

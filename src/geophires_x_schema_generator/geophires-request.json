@@ -735,7 +735,7 @@
       "maximum": 30.0
     },
     "Production Wellbore Model": {
-      "description": "0: Constant Temperature Drop; 1: Ramey; 2: Coupled Inflow-Wellbore. Supersedes Ramey Production Wellbore Model, which is retained for backwards compatibility and takes effect when this parameter is not given. 0 applies Production Wellbore Temperature Drop. 2 (beta) solves the reservoir inflow and the wellbore together, so that the production flow rate, wellhead pressure and wellhead phase are results rather than inputs; it requires the superhot-wellbore package and is configured by the Coupled Wellbore parameters.",
+      "description": "0: Constant Temperature Drop; 1: Ramey; 2: Coupled Wellbore. Supersedes Ramey Production Wellbore Model, which is retained for backwards compatibility and takes effect when this parameter is not given. 0 applies Production Wellbore Temperature Drop. 2 (beta) solves the reservoir inflow and the wellbore together, so that the production flow rate, wellhead pressure and wellhead phase are results rather than inputs; it requires the superhot-wellbore package and is configured by the Coupled Wellbore parameters.",
       "type": "integer",
       "units": null,
       "category": "Well Bores",
@@ -754,8 +754,8 @@
           "int_value": 1
         },
         {
-          "name": "COUPLED_INFLOW_WELLBORE",
-          "value": "Coupled Inflow-Wellbore",
+          "name": "COUPLED_WELLBORE",
+          "value": "Coupled Wellbore",
           "int_value": 2
         }
       ]
@@ -869,7 +869,7 @@
       "maximum": "1.0"
     },
     "Redrilling Trigger Temperature": {
-      "description": "0: Produced Temperature; 1: Reservoir Output Temperature; 2: Reservoir Output Heat per Kilogram. The temperature history that Maximum Drawdown is measured on. 0: the produced (wellhead) temperature, including the production wellbore heat loss, so that Ramey's warm-up can delay the trigger. 1: the reservoir output temperature, i.e. thermal breakthrough of the reservoir itself, independent of the production wellbore model. 2: the heat that each kilogram of water takes from the reservoir, i.e. the enthalpy of water at the reservoir output temperature minus its enthalpy at the injection temperature, both at the initial reservoir pressure. For superhot reservoirs, where a small temperature drop near the pseudo-critical temperature can be a large loss of heat. The coupled inflow-wellbore production wellbore model uses the reservoir output temperature in place of the produced temperature, because its wellhead temperature is only known after the redrilled history is solved.",
+      "description": "0: Produced Temperature; 1: Reservoir Output Temperature; 2: Reservoir Output Heat per Kilogram. The temperature history that Maximum Drawdown is measured on. 0: the produced (wellhead) temperature, including the production wellbore heat loss, so that Ramey's warm-up can delay the trigger. 1: the reservoir output temperature, i.e. thermal breakthrough of the reservoir itself, independent of the production wellbore model. 2: the heat that each kilogram of water takes from the reservoir, i.e. the enthalpy of water at the reservoir output temperature minus its enthalpy at the injection temperature, both at the initial reservoir pressure. For superhot reservoirs, where a small temperature drop near the pseudo-critical temperature can be a large loss of heat. The coupled wellbore model uses the reservoir output temperature in place of the produced temperature, because its wellhead temperature is only known after the redrilled history is solved.",
       "type": "integer",
       "units": null,
       "category": "Well Bores",
@@ -1231,7 +1231,7 @@
       "maximum": 100
     },
     "Coupled Wellbore Maximum Solve Points": {
-      "description": "Maximum number of coupled inflow-wellbore solves over the plant lifetime (or per redrilling period) in the coupled wellbore model. Each solve takes seconds; time steps in between are linearly interpolated. Use 0 to solve at every time step. A reservoir that does not decline is solved once regardless.",
+      "description": "Maximum number of solves of the coupled wellbore model over the plant lifetime (or per redrilling period). Each solve takes seconds; time steps in between are linearly interpolated. Use 0 to solve at every time step. A reservoir that does not decline is solved once regardless.",
       "type": "integer",
       "units": null,
       "category": "Well Bores",
@@ -1345,7 +1345,7 @@
       ]
     },
     "Power Plant Type": {
-      "description": "Specify the type of physical plant. 1: Subcritical ORC; 2: Supercritical ORC; 3: Single-Flash; 4: Double-Flash; 5: Absorption Chiller; 6: Heat Pump; 7: District Heating; 8: Reservoir Thermal Energy Storage; 9: Industrial; 10: Coupled Wellbore Power Cycle. 10 is in beta and requires Production Wellbore Model 2 (Coupled Inflow-Wellbore).",
+      "description": "Specify the type of physical plant. 1: Subcritical ORC; 2: Supercritical ORC; 3: Single-Flash; 4: Double-Flash; 5: Absorption Chiller; 6: Heat Pump; 7: District Heating; 8: Reservoir Thermal Energy Storage; 9: Industrial; 10: Coupled Wellbore Power Cycle. 10 is in beta and requires Production Wellbore Model 2 (Coupled Wellbore).",
       "type": "integer",
       "units": null,
       "category": "Surface Plant",

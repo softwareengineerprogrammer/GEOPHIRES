@@ -86,7 +86,7 @@ def _synthetic_profile(times_yr, **fields):
 
 class CoupledWellBoresTestCase(BaseTestCase):
     """
-    Tests of the coupled inflow-wellbore production wellbore model. The ones that solve the coupled model require the optional
+    Tests of the coupled wellbore model. The ones that solve the coupled model require the optional
     superhot-wellbore package and are skipped without it.
     """
 
