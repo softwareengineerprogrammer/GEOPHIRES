@@ -7,6 +7,7 @@ Contents
 
    overview
    Theoretical-Basis-for-GEOPHIRES
+   Gringarten-Variable-Heat-Capacity-Reservoir-Model
    Coupled-Wellbore-Model
    SAM-Economic-Models
    Monte-Carlo-User-Guide

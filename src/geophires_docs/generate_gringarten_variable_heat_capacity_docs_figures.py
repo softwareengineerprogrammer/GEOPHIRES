@@ -1,5 +1,5 @@
 """
-Figures for the section on Reservoir Model 10 in docs/Theoretical-Basis-for-GEOPHIRES.md: how the model relates to
+Figures for docs/Gringarten-Variable-Heat-Capacity-Reservoir-Model.md (Reservoir Model 10): how the model relates to
 Gringarten's (Reservoir Model 1), and the production temperatures that the two calculate.
 
 Run with the GEOPHIRES development environment (takes a few seconds):

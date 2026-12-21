@@ -381,7 +381,9 @@ where `T_inj` includes the Injection Wellbore Temperature Gain. Until the produc
 gives up the same heat per kilogram as the well carries away. The value is still a constant, so it sets the total heat
 but not how the cooling is spread over time. Near the critical pressure, use Reservoir Model 10
 (Gringarten with Variable Heat Capacity), which takes the enthalpy of water at every point along the fractures at `P_res,0` and needs no heat capacity
-(K22). It is described in the [theoretical basis](Theoretical-Basis-for-GEOPHIRES.md). GEOPHIRES warns where a model with
+(K22). It is described in
+[Gringarten Reservoir Model with Variable Heat Capacity](Gringarten-Variable-Heat-Capacity-Reservoir-Model.html).
+GEOPHIRES warns where a model with
 a constant heat capacity is used across the peak. With other wellbore models, GEOPHIRES uses the heat capacity of liquid water at one temperature,
 0.55 `T_inj` + 0.45 `T_rock` (K21).
 

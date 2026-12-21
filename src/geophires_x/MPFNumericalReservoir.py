@@ -10,7 +10,8 @@ but at supercritical pressures the heat capacity peaks near the pseudo-critical 
 
 This model solves the same problem in the water's enthalpy, from the steam tables at the reservoir pressure, so it needs
 no heat capacity. With a constant heat capacity in their place, the result is Gringarten's
-(docs/Theoretical-Basis-for-GEOPHIRES.md has a comparison). Per unit of fracture width and for one fracture face:
+(docs/Gringarten-Variable-Heat-Capacity-Reservoir-Model.md has a comparison). Per unit of fracture width and for one
+fracture face:
 
 * water:  G dh/dx = q, with G the mass flow rate and q the heat flux from the rock;
 * rock:   rho c dT/dt = k d2T/dy2, with T = T_water at the face, no flux at the half spacing L, and q = k dT/dy.
