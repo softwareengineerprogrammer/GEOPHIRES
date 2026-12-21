@@ -5,6 +5,7 @@ import importlib.util
 import os
 import tempfile
 import uuid
+import warnings
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +30,11 @@ from geophires_x_tests.test_options_list import WellDrillingCostCorrelationTestC
 from geophires_x.EconomicsSam import _cash_flow_profile_row
 
 from tests.base_test_case import BaseTestCase
+
+# The examples of the Coupled Wellbore Model need the superhot-wellbore package (the coupled-wellbore extra), which CI
+# installs (tox.ini). While the model is in beta, test_geophires_examples warns when the package is missing.
+# TODO set to False when the model is released (out of beta): CI then fails instead.
+_COUPLED_WELLBORE_MODEL_IS_BETA = True
 
 
 # noinspection PyTypeChecker
@@ -234,6 +240,25 @@ class GeophiresXTestCase(BaseTestCase):
         # @formatter:on
         # fmt:on
         # (2 types of formatting control markers above to prevent both ruff/black and PyCharm from applying formatting)
+
+        untested_examples = sorted(
+            filter(requires_missing_superhot_wellbore, self._list_test_files_dir(test_files_dir='examples'))
+        )
+        if len(untested_examples) > 0:
+            untested_msg = (
+                'superhot-wellbore is not installed, so the examples of the Coupled Wellbore Model are not tested: '
+                f'{", ".join(untested_examples)}. It is the coupled-wellbore extra of the GEOPHIRES installation '
+                '(pip install -e ".[coupled-wellbore]"), which tox.ini installs in CI.'
+            )
+            if self._is_github_actions() and not _COUPLED_WELLBORE_MODEL_IS_BETA:
+                self.fail(untested_msg)
+
+            log.warning(untested_msg)
+            # pytest lists the warning in its warnings summary, which it also prints when the test passes. pytest.ini
+            # turns warnings into errors, so this one is exempted here.
+            with warnings.catch_warnings():
+                warnings.simplefilter('always')
+                warnings.warn(untested_msg, stacklevel=1)
 
         # Run SBT examples last because they take an inordinately long time (tens of seconds even on a fast machine).
         # This reduces time spent waiting for tests to run if you are iterating on changes that affect non-SBT examples.
