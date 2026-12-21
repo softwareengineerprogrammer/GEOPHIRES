@@ -1240,22 +1240,56 @@
       "maximum": 1000
     },
     "Coupled Wellbore Pump Policy": {
-      "description": "Production pump policy of the coupled wellbore model: never (a well that cannot deliver the prescribed flow rate to the surface aborts the run), auto (a downhole pump is added when the unpumped well does not reach the surface or reaches it below Coupled Wellbore Minimum Self-Flow Wellhead Pressure) or always (pumped whenever a liquid pump intake exists). Circulation Pump Efficiency is the pump efficiency.",
-      "type": "string",
+      "description": "1: never; 2: auto; 3: always. Production pump policy of the coupled wellbore model: never (a well that cannot deliver the prescribed flow rate to the surface aborts the run), auto (a downhole pump is added when the unpumped well does not reach the surface or reaches it below Coupled Wellbore Minimum Self-Flow Wellhead Pressure) or always (pumped whenever a liquid pump intake exists). Circulation Pump Efficiency is the pump efficiency. The value can be given by its name in place of its number.",
+      "type": "integer",
       "units": null,
       "category": "Well Bores",
-      "default": "auto",
-      "minimum": null,
-      "maximum": null
+      "default": 2,
+      "minimum": 1,
+      "maximum": 3,
+      "enum_values": [
+        {
+          "name": "NEVER",
+          "value": "never",
+          "int_value": 1
+        },
+        {
+          "name": "AUTO",
+          "value": "auto",
+          "int_value": 2
+        },
+        {
+          "name": "ALWAYS",
+          "value": "always",
+          "int_value": 3
+        }
+      ]
     },
     "Coupled Wellbore Pump Envelope": {
-      "description": "What happens when the production pump would have to be set deeper than Coupled Wellbore Pump Maximum Depth or with an intake hotter than Coupled Wellbore Pump Maximum Intake Temperature, or when the column has no single-phase liquid intake: flag (the pump is modelled and the condition reported in Production Pump Flags), enforce (the run aborts with the reason) or omit (no such pump is installed: a well that reaches the surface on its own is left self-flowing below Coupled Wellbore Minimum Self-Flow Wellhead Pressure, with the condition reported in Production Pump Flags, and the run aborts only when it does not).",
-      "type": "string",
+      "description": "1: flag; 2: enforce; 3: omit. What happens when the production pump would have to be set deeper than Coupled Wellbore Pump Maximum Depth or with an intake hotter than Coupled Wellbore Pump Maximum Intake Temperature, or when the column has no single-phase liquid intake: flag (the pump is modelled and the condition reported in Production Pump Flags), enforce (the run aborts with the reason) or omit (no such pump is installed: a well that reaches the surface on its own is left self-flowing below Coupled Wellbore Minimum Self-Flow Wellhead Pressure, with the condition reported in Production Pump Flags, and the run aborts only when it does not). The value can be given by its name in place of its number.",
+      "type": "integer",
       "units": null,
       "category": "Well Bores",
-      "default": "flag",
-      "minimum": null,
-      "maximum": null
+      "default": 1,
+      "minimum": 1,
+      "maximum": 3,
+      "enum_values": [
+        {
+          "name": "FLAG",
+          "value": "flag",
+          "int_value": 1
+        },
+        {
+          "name": "ENFORCE",
+          "value": "enforce",
+          "int_value": 2
+        },
+        {
+          "name": "OMIT",
+          "value": "omit",
+          "int_value": 3
+        }
+      ]
     },
     "Coupled Wellbore Pump Maximum Depth": {
       "description": "Deepest admissible setting depth of the production pump (electric submersible pump envelope) in the coupled wellbore model.",
@@ -1577,13 +1611,30 @@
       "maximum": 0.5
     },
     "Coupled Wellbore Plant Policy": {
-      "description": "cycle-only: the coupled-wellbore power cycle (the binary/flash cycle of superhot-wellbore) at every time step. correlation-first: per time step, a sub-critical liquid wellhead is served by GEOPHIRES's supercritical ORC correlation (up to Coupled Wellbore ORC Maximum Wellhead Temperature) or double-flash correlation, a sub-critical two-phase wellhead by a wet double flash (double-flash correlation on the separated liquid plus the dry-steam turbine work of the steam fraction), a dense supercritical wellhead by the liquid correlations and a superheated or vapor-like supercritical wellhead by the coupled-wellbore cycle. best-output: per time step, the admissible path (as under correlation-first, plus the coupled-wellbore cycle for a two-phase wellhead and both liquid correlations for a liquid one, the ORC correlation above its ceiling valued at the ceiling) that yields the most electricity.",
-      "type": "string",
+      "description": "1: cycle-only; 2: correlation-first; 3: best-output. cycle-only: the coupled-wellbore power cycle (the binary/flash cycle of superhot-wellbore) at every time step. correlation-first: per time step, a sub-critical liquid wellhead is served by GEOPHIRES's supercritical ORC correlation (up to Coupled Wellbore ORC Maximum Wellhead Temperature) or double-flash correlation, a sub-critical two-phase wellhead by a wet double flash (double-flash correlation on the separated liquid plus the dry-steam turbine work of the steam fraction), a dense supercritical wellhead by the liquid correlations and a superheated or vapor-like supercritical wellhead by the coupled-wellbore cycle. best-output: per time step, the admissible path (as under correlation-first, plus the coupled-wellbore cycle for a two-phase wellhead and both liquid correlations for a liquid one, the ORC correlation above its ceiling valued at the ceiling) that yields the most electricity. The value can be given by its name in place of its number.",
+      "type": "integer",
       "units": null,
       "category": "Surface Plant",
-      "default": "cycle-only",
-      "minimum": null,
-      "maximum": null
+      "default": 1,
+      "minimum": 1,
+      "maximum": 3,
+      "enum_values": [
+        {
+          "name": "CYCLE_ONLY",
+          "value": "cycle-only",
+          "int_value": 1
+        },
+        {
+          "name": "CORRELATION_FIRST",
+          "value": "correlation-first",
+          "int_value": 2
+        },
+        {
+          "name": "BEST_OUTPUT",
+          "value": "best-output",
+          "int_value": 3
+        }
+      ]
     },
     "Coupled Wellbore ORC Maximum Wellhead Temperature": {
       "description": "Under the correlation-first plant policy, a sub-critical liquid wellhead up to this temperature is served by the supercritical ORC correlation (whose utilization efficiency fit peaks near 245 degC), a hotter one by the double-flash correlation. Under best-output, a hotter liquid wellhead can still take the ORC correlation, valued at this temperature (the enthalpy above it is not converted), when that yields more than the double-flash correlation.",

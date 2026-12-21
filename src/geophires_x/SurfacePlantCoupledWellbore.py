@@ -57,15 +57,13 @@ from pathlib import Path
 import numpy as np
 import CoolProp.CoolProp as CP
 
-from .OptionList import EndUseOptions, PlantType
-from .Parameter import floatParameter, strParameter, OutputParameter
+from .OptionList import CoupledWellborePlantPolicy, EndUseOptions, PlantType
+from .Parameter import floatParameter, intParameter, OutputParameter
 from .SurfacePlant import SurfacePlant
 from .SurfacePlantUtils import liquid_plant_correlation
 from .Units import Units, PercentUnit, TemperatureUnit
 from geophires_x.GeoPHIRESUtils import enthalpy_water_kJ_per_kg, quantity
 import geophires_x.Model as Model
-
-PLANT_POLICIES = ('cycle-only', 'correlation-first', 'best-output')
 
 # The liquid-water plant correlations are fits in temperature. The double-flash fit is evaluated no hotter than this
 # (the saturation temperature of a wellhead at the critical pressure is 373.9 C; a compressed-liquid wellhead can be
@@ -131,11 +129,14 @@ class SurfacePlantCoupledWellbore(SurfacePlant):
             'separately.',
         )
 
-        self.plant_policy = self.ParameterDict[self.plant_policy.Name] = strParameter(
+        self.plant_policy = self.ParameterDict[self.plant_policy.Name] = intParameter(
             'Coupled Wellbore Plant Policy',
-            DefaultValue='cycle-only',
+            DefaultValue=CoupledWellborePlantPolicy.CYCLE_ONLY.int_value,
+            AllowableRange=[it.int_value for it in CoupledWellborePlantPolicy],
+            ValuesEnum=CoupledWellborePlantPolicy,
             UnitType=Units.NONE,
-            ToolTipText='cycle-only: the coupled-wellbore power cycle (the binary/flash cycle of superhot-wellbore) at '
+            ToolTipText='; '.join([f'{it.int_value}: {it.value}' for it in CoupledWellborePlantPolicy])
+            + '. cycle-only: the coupled-wellbore power cycle (the binary/flash cycle of superhot-wellbore) at '
             'every time step. '
             'correlation-first: per time step, a sub-critical liquid wellhead is served by GEOPHIRES\'s supercritical '
             'ORC correlation (up to Coupled Wellbore ORC Maximum Wellhead Temperature) or double-flash correlation, '
@@ -144,7 +145,8 @@ class SurfacePlantCoupledWellbore(SurfacePlant):
             'liquid correlations and a superheated or vapor-like supercritical wellhead by the coupled-wellbore '
             'cycle. best-output: per time step, the admissible path (as under correlation-first, plus the '
             'coupled-wellbore cycle for a two-phase wellhead and both liquid correlations for a liquid one, the ORC '
-            'correlation above its ceiling valued at the ceiling) that yields the most electricity.',
+            'correlation above its ceiling valued at the ceiling) that yields the most electricity. The value can be '
+            'given by its name in place of its number.',
         )
 
         self.liquid_orc_max_temperature = self.ParameterDict[self.liquid_orc_max_temperature.Name] = floatParameter(
@@ -213,12 +215,6 @@ class SurfacePlantCoupledWellbore(SurfacePlant):
                 f'{EndUseOptions.ELECTRICITY.int_value} ({EndUseOptions.ELECTRICITY.value}) only.'
             )
 
-        self.plant_policy.value = str(self.plant_policy.value).strip().lower()
-        if self.plant_policy.value not in PLANT_POLICIES:
-            raise ValueError(
-                f'{self.plant_policy.Name} must be one of {", ".join(PLANT_POLICIES)}; got {self.plant_policy.value!r}.'
-            )
-
         model.logger.info(f'Complete {str(__class__)}: {sys._getframe().f_code.co_name}')
 
     def Calculate(self, model: Model) -> None:
@@ -242,7 +238,7 @@ class SurfacePlantCoupledWellbore(SurfacePlant):
 
         self.TenteringPP.value = np.array(wellbores.ProducedTemperature.value, dtype=float)
 
-        if self.plant_policy.value == 'cycle-only':
+        if self.plant_policy.value is CoupledWellborePlantPolicy.CYCLE_ONLY:
             self._calculate_coupled_wellbore_cycle_policy(model, profile, nprod, flow_rate_kgs, derate)
         else:
             self._calculate_wellhead_state_policy(model, profile, nprod, flow_rate_kgs, derate)
@@ -299,8 +295,8 @@ class SurfacePlantCoupledWellbore(SurfacePlant):
         self._calculate_derived_outputs(model)
 
         model.logger.info(
-            f'coupled wellbore plant ({self.plant_policy.value}): path {self.coupled_plant_path_output.value}; power cycle '
-            f'{self.coupled_power_cycle.value}; {self.ElectricityProduced.value[0]:.2f} MW initial plant output '
+            f'coupled wellbore plant ({self.plant_policy.value.value}): path {self.coupled_plant_path_output.value}; '
+            f'power cycle {self.coupled_power_cycle.value}; {self.ElectricityProduced.value[0]:.2f} MW initial plant output '
             f'after a parasitic load of {self.parasitic_load.value * 100:.0f}% on gross cycle power; utilization '
             f'efficiency {self.coupled_utilization_efficiency.value[0] * 100:.1f}%; costed as '
             f'{self.coupled_cost_plant_type.value}'
@@ -342,7 +338,7 @@ class SurfacePlantCoupledWellbore(SurfacePlant):
         n = len(timesteps)
         T_ambient = float(self.ambient_temperature.value)
         orc_max_T = float(self.liquid_orc_max_temperature.value)
-        best_output = self.plant_policy.value == 'best-output'
+        best_output = self.plant_policy.value is CoupledWellborePlantPolicy.BEST_OUTPUT
 
         T_wellhead_C = np.array([ts.T_wellhead_C for ts in timesteps], dtype=float)
         clamped = T_wellhead_C > LIQUID_CORRELATION_MAX_TEMPERATURE_C

@@ -18,6 +18,9 @@ from tests.base_test_case import BaseTestCase
 # ruff: noqa: I001
 from geophires_x.Model import Model
 from geophires_x.MPFNumericalReservoir import MPFNumericalReservoir
+from geophires_x.OptionList import CoupledWellborePlantPolicy
+from geophires_x.OptionList import CoupledWellborePumpEnvelope
+from geophires_x.OptionList import CoupledWellborePumpPolicy
 from geophires_x.OptionList import PlantType
 import geophires_x.CoupledWellBores as coupled_well_bores_module
 from geophires_x.CoupledWellBores import SUPERHOT_WELLBORE_INSTALL_HINT
@@ -306,7 +309,7 @@ class CoupledWellBoresTestCase(BaseTestCase):
         self.assertIsInstance(plant, SurfacePlantCoupledWellbore)
         self.assertEqual(plant.coupled_power_cycle.value, 'flash')
         self.assertTrue(plant.coupled_cycle_is_flash)
-        self.assertEqual(plant.plant_policy.value, 'cycle-only')
+        self.assertIs(plant.plant_policy.value, CoupledWellborePlantPolicy.CYCLE_ONLY)
         self.assertEqual(plant.coupled_plant_path_output.value, 'coupled_wellbore_flash')
         self.assertEqual(plant.coupled_cost_plant_type, PlantType.SINGLE_FLASH)
         nprod = wellbores.nprod.value
@@ -359,11 +362,52 @@ class CoupledWellBoresTestCase(BaseTestCase):
         self.assertFalse(wellbores.productionwellpumping.value)
 
     def test_invalid_pump_parameters_are_rejected(self):
-        for params in ({'Coupled Wellbore Pump Policy': 'sometimes'}, {'Coupled Wellbore Pump Envelope': 'ignore'}):
+        for params, choices in (
+            ({'Coupled Wellbore Pump Policy': 'sometimes'}, '1 (never), 2 (auto), 3 (always)'),
+            ({'Coupled Wellbore Pump Policy': 0}, '1 (never), 2 (auto), 3 (always)'),
+            ({'Coupled Wellbore Pump Envelope': 'ignore'}, '1 (flag), 2 (enforce), 3 (omit)'),
+            ({'Coupled Wellbore Pump Envelope': 4}, '1 (flag), 2 (enforce), 3 (omit)'),
+        ):
             with self.subTest(params=params):
                 with self.assertRaises(ValueError) as cm:
                     self._model(params, calculate=False)
-                self.assertIn('must be one of', str(cm.exception))
+                self.assertIn(f'must be one of {choices}', str(cm.exception))
+
+    @unittest.skipUnless(SUPERHOT_WELLBORE_AVAILABLE, 'superhot-wellbore is not installed')
+    def test_policy_parameters_are_read_by_number_or_by_name(self):
+        """
+        The policies are numbered, as GEOPHIRES options are. Their names are read too: inputs written for GEOPHIRES
+        3.22.0, where these parameters were strings, give them by name.
+        """
+        model = self._model(calculate=False)
+        self.assertIs(model.wellbores.production_pump.value, CoupledWellborePumpPolicy.AUTO)
+        self.assertIs(model.wellbores.production_pump_envelope.value, CoupledWellborePumpEnvelope.FLAG)
+        self.assertIs(model.surfaceplant.plant_policy.value, CoupledWellborePlantPolicy.CYCLE_ONLY)
+
+        for name, parameter, member in (
+            ('Coupled Wellbore Pump Policy', lambda m: m.wellbores.production_pump, CoupledWellborePumpPolicy.ALWAYS),
+            (
+                'Coupled Wellbore Pump Envelope',
+                lambda m: m.wellbores.production_pump_envelope,
+                CoupledWellborePumpEnvelope.OMIT,
+            ),
+            (
+                'Coupled Wellbore Plant Policy',
+                lambda m: m.surfaceplant.plant_policy,
+                CoupledWellborePlantPolicy.BEST_OUTPUT,
+            ),
+        ):
+            for given in (member.int_value, f'{member.int_value}.0', member.value, f' {member.value.upper()}'):
+                with self.subTest(parameter=name, given=given):
+                    model = self._model({name: given}, calculate=False)
+                    self.assertIs(parameter(model).value, member)
+
+    @unittest.skipUnless(SUPERHOT_WELLBORE_AVAILABLE, 'superhot-wellbore is not installed')
+    def test_pump_policy_names_are_the_ones_superhot_wellbore_takes(self):
+        """They are passed to superhot-wellbore as they are."""
+        client = coupled_well_bores_module._import_coupled_wellbore_client()
+        self.assertEqual(tuple(it.value for it in CoupledWellborePumpPolicy), tuple(client.PUMP_MODES))
+        self.assertEqual(tuple(it.value for it in CoupledWellborePumpEnvelope), tuple(client.PUMP_ENVELOPES))
 
     # ------------------------------------------------------------------------------------------------------------
     # Production pump
@@ -421,7 +465,7 @@ class CoupledWellBoresTestCase(BaseTestCase):
         self.assertEqual(wellbores.redrill.value, 1)
 
         # Plant: the liquid wellhead goes to the ORC correlation; the plant is costed as a supercritical ORC plant
-        self.assertEqual(plant.plant_policy.value, 'correlation-first')
+        self.assertIs(plant.plant_policy.value, CoupledWellborePlantPolicy.CORRELATION_FIRST)
         self.assertEqual(set(plant.coupled_plant_path), {'correlation_orc'})
         self.assertEqual(plant.coupled_plant_path_output.value, 'correlation_orc')
         self.assertEqual(plant.coupled_cost_plant_type, PlantType.SUPER_CRITICAL_ORC)
@@ -681,7 +725,7 @@ class CoupledWellBoresTestCase(BaseTestCase):
             {'Production Flow Rate per Well': 60}, without=('Production Wellhead Pressure',), calculate=False
         )
         model.reserv.Calculate(model)
-        model.surfaceplant.plant_policy.value = policy
+        model.surfaceplant.plant_policy.value = CoupledWellborePlantPolicy.from_input_string(policy)
         return model
 
     def _plant_on(self, model: Model, **fields) -> SurfacePlantCoupledWellbore:
@@ -995,9 +1039,13 @@ class CoupledWellBoresTestCase(BaseTestCase):
         self.assertIs(model.wellbores.redrilling_trigger_temperature.value, RedrillingTriggerTemperature.RESERVOIR_HEAT)
 
     def test_invalid_plant_policy_is_rejected(self):
-        with self.assertRaises(ValueError) as cm:
-            self._model({'Coupled Wellbore Plant Policy': 'correlations'}, calculate=False)
-        self.assertIn('must be one of', str(cm.exception))
+        for policy in ('correlations', 4):
+            with self.subTest(policy=policy):
+                with self.assertRaises(ValueError) as cm:
+                    self._model({'Coupled Wellbore Plant Policy': policy}, calculate=False)
+                self.assertIn(
+                    'must be one of 1 (cycle-only), 2 (correlation-first), 3 (best-output)', str(cm.exception)
+                )
 
     @unittest.skipUnless(SUPERHOT_WELLBORE_AVAILABLE, 'superhot-wellbore is not installed')
     def test_overpressure_transmissivity_and_maximum_temperature(self):

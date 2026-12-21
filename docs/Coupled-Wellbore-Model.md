@@ -247,17 +247,17 @@ The main decision rules:
   The floor is Coupled Wellbore Minimum Self-Flow Wellhead Pressure (1 MPa by default), raised to Production Wellhead
   Pressure when both that and a flow rate are given.
 - **Pump policy** (Coupled Wellbore Pump Policy):
-  - `auto`, the default, pumps only a well that does not self-flow;
-  - `always` pumps whenever there is an intake;
-  - `never` returns the unpumped well, which fails if it does not reach the surface.
+  - `auto` (2), the default, pumps only a well that does not self-flow;
+  - `always` (3) pumps whenever there is an intake;
+  - `never` (1) returns the unpumped well, which fails if it does not reach the surface.
 - **Intake.** The top of the contiguous column, measured from the feedzone upward, that is single-phase liquid
   (ρ ≥ 322 kg/m³) with `P ≥ P_sat(T) + NPSH margin`. The NPSH margin is 344.7 kPa, the same 50 psi as GEOPHIRES's
   productivity-index pump model.
 - **Envelope.** Coupled Wellbore Pump Maximum Depth (1500 m) and Maximum Intake Temperature (250 °C) represent an
   electric submersible pump. Coupled Wellbore Pump Envelope decides what happens outside them:
-  - `flag` models the pump anyway and reports the condition;
-  - `enforce` fails the state;
-  - `omit` leaves a well that reaches the surface unpumped, below the floor.
+  - `flag` (1), the default, models the pump anyway and reports the condition;
+  - `enforce` (2) fails the state;
+  - `omit` (3) leaves a well that reaches the surface unpumped, below the floor.
 - **Target and pressure rise.** The pumped wellhead pressure is Production Wellhead Pressure, if given with a flow
   rate, or else `P_sat(T_intake) + NPSH margin`. The pressure rise ΔP is found by re-marching the section above the
   pump (secant iteration with bisection safeguard, ±0.01 MPa).
@@ -396,15 +396,18 @@ a constant heat capacity is used across the peak. With other wellbore models, GE
 | Coupled Wellbore Heat Loss Coefficient | 2.5 W/m/K | `U` per metre of well |
 | Coupled Wellbore Integration Step | 10 m | march step Δz (whole metres) |
 | Coupled Wellbore Maximum Solve Points | 8 | coupled solves per history (or per redrilling period); 0 = every time step |
-| Coupled Wellbore Pump Policy | auto | never / auto / always (2.3) |
-| Coupled Wellbore Pump Envelope | flag | flag / enforce / omit (2.3) |
+| Coupled Wellbore Pump Policy | 2 (auto) | 1 never / 2 auto / 3 always (2.3) |
+| Coupled Wellbore Pump Envelope | 1 (flag) | 1 flag / 2 enforce / 3 omit (2.3) |
 | Coupled Wellbore Pump Maximum Depth | 1500 m | pump setting depth limit |
 | Coupled Wellbore Pump Maximum Intake Temperature | 250 °C | pump intake temperature limit |
 | Coupled Wellbore Minimum Self-Flow Wellhead Pressure | 1000 kPa | self-flow floor under `auto` |
 | Coupled Wellbore Pump NPSH Margin | 344.7 kPa | intake margin above vapor pressure; also the pumped wellhead margin |
 | Coupled Wellbore Power Cycle Parasitic Load | 0.10 | derate of the gross coupled-wellbore cycle (4) |
-| Coupled Wellbore Plant Policy | cycle-only | cycle-only / correlation-first / best-output (4) |
+| Coupled Wellbore Plant Policy | 1 (cycle-only) | 1 cycle-only / 2 correlation-first / 3 best-output (4) |
 | Coupled Wellbore ORC Maximum Wellhead Temperature | 245 °C | ORC/double-flash boundary for liquid wellheads (4) |
+
+The two pump parameters and the plant policy take the number of a value or its name: `Coupled Wellbore Plant Policy, 3`
+and `Coupled Wellbore Plant Policy, best-output` are the same input.
 
 ### 3.4 Operating point and flow rate
 
@@ -512,16 +515,16 @@ Failed states are not bridged by interpolation.
 Power Plant Type 10 requires Production Wellbore Model 2 and supports the electricity end-use only. The Coupled
 Wellbore Plant Policy chooses how each time step's wellhead state is converted:
 
-- **cycle-only** (the default): the coupled-wellbore power cycle (2.4) at every time step, derated by the parasitic
+- **cycle-only** (1, the default): the coupled-wellbore power cycle (2.4) at every time step, derated by the parasitic
   load.
-- **correlation-first**: the plant path follows the wellhead phase (Figure 7):
+- **correlation-first** (2): the plant path follows the wellhead phase (Figure 7):
   - Liquid wellheads, sub-critical or dense supercritical, use GEOPHIRES's liquid-water correlations at the wellhead
     temperature: the supercritical ORC correlation up to Coupled Wellbore ORC Maximum Wellhead Temperature (245 °C),
     and the double-flash correlation above it.
   - Two-phase and saturated-vapor wellheads use a _wet double flash_.
   - Superheated and vapor-like supercritical wellheads use the coupled-wellbore cycle.
-- **best-output**: at each time step, every admissible path for the wellhead state is evaluated, and the one with the
-  most electricity is taken.
+- **best-output** (3): at each time step, every admissible path for the wellhead state is evaluated, and the one with
+  the most electricity is taken.
   - Liquid wellheads may use either correlation. Above its ceiling the ORC correlation is valued at the ceiling: a
     plant designed for 245 °C still makes its design output from hotter brine.
   - Two-phase wellheads may also use the coupled-wellbore flash cycle.

@@ -25,6 +25,38 @@ class GeophiresInputEnum(str, Enum):
         return str(self) != str(other)
 
 
+class GeophiresNamedInputEnum(GeophiresInputEnum):
+    """
+    An input enum whose values can be given by name as well as by number: 'auto' as well as 2. The name of a value is
+    its string value. Parameter.ReadParameter reads an intParameter whose ValuesEnum is one of these either way.
+    """
+
+    @classmethod
+    def from_int(cls, int_val: int):
+        for member in cls:
+            if member.int_value == int_val:
+                return member
+
+        return None
+
+    @classmethod
+    def from_input_string(cls, input_string: str):
+        """
+        :return: the value that the input names or numbers, or None if it is neither. Names are matched without regard
+            to case, and numbers as intParameters read them ('2.0' is 2).
+        """
+
+        normalized = str(input_string).strip().lower()
+        for member in cls:
+            if normalized == member.value.lower():
+                return member
+
+        try:
+            return cls.from_int(int(float(normalized)))
+        except (ValueError, OverflowError):
+            return None
+
+
 _EXTRA_HEAT_SNIPPET = 'Heat sales considered as extra income'
 _EXTRA_ELECTRICITY_SNIPPET = 'Electricity sales considered as extra income'
 
@@ -241,6 +273,39 @@ class RedrillingTriggerTemperature(GeophiresInputEnum):
         for member in __class__:
             if member.int_value == int_val:
                 return member
+
+
+class CoupledWellborePumpPolicy(GeophiresNamedInputEnum):
+    """
+    When the coupled wellbore model puts a downhole pump in a production well. The values are superhot-wellbore's pump
+    modes.
+    """
+
+    NEVER = 1, 'never'
+    AUTO = 2, 'auto'
+    ALWAYS = 3, 'always'
+
+
+class CoupledWellborePumpEnvelope(GeophiresNamedInputEnum):
+    """
+    What the coupled wellbore model does with a production pump outside its depth and intake temperature limits. The
+    values are superhot-wellbore's pump envelope policies.
+    """
+
+    FLAG = 1, 'flag'
+    ENFORCE = 2, 'enforce'
+    OMIT = 3, 'omit'
+
+
+class CoupledWellborePlantPolicy(GeophiresNamedInputEnum):
+    """
+    How the Coupled Wellbore Power Cycle plant (PlantType.COUPLED_WELLBORE) converts the wellhead state of each time
+    step.
+    """
+
+    CYCLE_ONLY = 1, 'cycle-only'
+    CORRELATION_FIRST = 2, 'correlation-first'
+    BEST_OUTPUT = 3, 'best-output'
 
 
 class ReservoirVolume(GeophiresInputEnum):

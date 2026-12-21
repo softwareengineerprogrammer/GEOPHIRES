@@ -94,7 +94,7 @@ from collections import Counter, OrderedDict
 
 import numpy as np
 
-from .Parameter import boolParameter, floatParameter, intParameter, strParameter, OutputParameter
+from .Parameter import boolParameter, floatParameter, intParameter, OutputParameter
 from .Units import (
     Units,
     LengthUnit,
@@ -107,7 +107,14 @@ from .Units import (
     ThermalConductivityUnit,
 )
 from .WellBores import WellBores, PRODUCTION_WELLBORE_MODEL_PARAMETER_NAME
-from .OptionList import PlantType, ProductionWellboreModel, RedrillingTriggerTemperature, ReservoirModel
+from .OptionList import (
+    CoupledWellborePumpEnvelope,
+    CoupledWellborePumpPolicy,
+    PlantType,
+    ProductionWellboreModel,
+    RedrillingTriggerTemperature,
+    ReservoirModel,
+)
 from geophires_x.GeoPHIRESUtils import (
     density_water_kg_per_m3,
     enthalpy_water_kJ_per_kg,
@@ -136,9 +143,6 @@ SUPERHOT_WELLBORE_INSTALL_HINT = (
 DEFAULT_TARGET_WELLHEAD_PRESSURE_MPA = 10.0
 
 MILLIDARCY_M2 = 9.869233e-16
-
-PUMP_MODES = ('never', 'auto', 'always')
-PUMP_ENVELOPES = ('flag', 'enforce', 'omit')
 
 # Pump stage flags that abort the run under the 'enforce' envelope policy. Under 'omit' the pump stage installs no
 # pump outside the envelope (the well is left self-flowing when it reaches the surface on its own, and fails
@@ -248,28 +252,34 @@ class CoupledWellBores(WellBores):
             'solve at every time step. A reservoir that does not decline is solved once regardless.',
         )
 
-        self.production_pump = self.ParameterDict[self.production_pump.Name] = strParameter(
+        self.production_pump = self.ParameterDict[self.production_pump.Name] = intParameter(
             'Coupled Wellbore Pump Policy',
-            DefaultValue='auto',
+            DefaultValue=CoupledWellborePumpPolicy.AUTO.int_value,
+            AllowableRange=[it.int_value for it in CoupledWellborePumpPolicy],
+            ValuesEnum=CoupledWellborePumpPolicy,
             UnitType=Units.NONE,
-            ToolTipText='Production pump policy of the coupled wellbore model: never (a well that cannot '
+            ToolTipText='; '.join([f'{it.int_value}: {it.value}' for it in CoupledWellborePumpPolicy])
+            + '. Production pump policy of the coupled wellbore model: never (a well that cannot '
             'deliver the prescribed flow rate to the surface aborts the run), auto (a downhole pump is added when the '
             'unpumped well does not reach the surface or reaches it below Coupled Wellbore Minimum Self-Flow '
             'Wellhead Pressure) or always (pumped whenever a liquid pump intake exists). Circulation Pump Efficiency is the '
-            'pump efficiency.',
+            'pump efficiency. The value can be given by its name in place of its number.',
         )
 
-        self.production_pump_envelope = self.ParameterDict[self.production_pump_envelope.Name] = strParameter(
+        self.production_pump_envelope = self.ParameterDict[self.production_pump_envelope.Name] = intParameter(
             'Coupled Wellbore Pump Envelope',
-            DefaultValue='flag',
+            DefaultValue=CoupledWellborePumpEnvelope.FLAG.int_value,
+            AllowableRange=[it.int_value for it in CoupledWellborePumpEnvelope],
+            ValuesEnum=CoupledWellborePumpEnvelope,
             UnitType=Units.NONE,
-            ToolTipText='What happens when the production pump would have to be set deeper than Coupled Wellbore Pump '
+            ToolTipText='; '.join([f'{it.int_value}: {it.value}' for it in CoupledWellborePumpEnvelope])
+            + '. What happens when the production pump would have to be set deeper than Coupled Wellbore Pump '
             'Maximum Depth or with an intake hotter than Coupled Wellbore Pump Maximum Intake Temperature, '
             'or when the column has no single-phase liquid intake: flag (the pump is modelled and the condition '
             'reported in Production Pump Flags), enforce (the run aborts with the reason) or omit (no such pump is '
             'installed: a well that reaches the surface on its own is left self-flowing below Coupled Wellbore '
             'Minimum Self-Flow Wellhead Pressure, with the condition reported in Production Pump Flags, and the run '
-            'aborts only when it does not).',
+            'aborts only when it does not). The value can be given by its name in place of its number.',
         )
 
         self.production_pump_max_depth = self.ParameterDict[self.production_pump_max_depth.Name] = floatParameter(
@@ -442,14 +452,6 @@ class CoupledWellBores(WellBores):
 
         # Fail early, before any calculation, if the optional dependency is missing.
         self._coupled_wellbore_client = _import_coupled_wellbore_client()
-
-        for parameter, choices in (
-            (self.production_pump, PUMP_MODES),
-            (self.production_pump_envelope, PUMP_ENVELOPES),
-        ):
-            parameter.value = str(parameter.value).strip().lower()
-            if parameter.value not in choices:
-                raise ValueError(f'{parameter.Name} must be one of {", ".join(choices)}; got {parameter.value!r}.')
 
         if self.redrilling_trigger_temperature.value is RedrillingTriggerTemperature.PRODUCED:
             if self.redrilling_trigger_temperature.Name in model.InputParameters:
@@ -769,7 +771,7 @@ class CoupledWellBores(WellBores):
 
         self._pump_target_whp_MPa = None
         if flow_provided and whp_provided:
-            if self.production_pump.value == 'never':
+            if self.production_pump.value is CoupledWellborePumpPolicy.NEVER:
                 raise ValueError(
                     f'{COUPLED_WELLBORE_MODEL_LABEL} needs either {self.prodwellflowrate.Name} (prescribed flow rate) or '
                     f'{self.ppwellhead.Name} (target wellhead pressure), not both, when {self.production_pump.Name} '
@@ -951,7 +953,9 @@ class CoupledWellBores(WellBores):
         """
         envelope = self.production_pump_envelope.value
         enforced = (
-            PUMP_ENFORCED_FLAGS if envelope == 'enforce' else PUMP_OMIT_ENFORCED_FLAGS if envelope == 'omit' else ()
+            PUMP_ENFORCED_FLAGS
+            if envelope is CoupledWellborePumpEnvelope.ENFORCE
+            else PUMP_OMIT_ENFORCED_FLAGS if envelope is CoupledWellborePumpEnvelope.OMIT else ()
         )
         for ts in profile.timesteps:
             if not ts.solved:
@@ -1074,13 +1078,13 @@ class CoupledWellBores(WellBores):
         """
         sh = self._coupled_wellbore_client
         return sh.PumpConfig(
-            mode=str(self.production_pump.value),
+            mode=self.production_pump.value.value,
             efficiency=float(model.surfaceplant.pump_efficiency.value),
             npsh_margin_MPa=float(self.pump_npsh_margin.quantity().to('MPa').magnitude),
             min_self_flow_whp_MPa=float(self.min_self_flow_wellhead_pressure.quantity().to('MPa').magnitude),
             max_depth_m=float(self.production_pump_max_depth.quantity().to('m').magnitude),
             max_intake_temperature_C=float(self.production_pump_max_intake_temperature.value),
-            envelope=str(self.production_pump_envelope.value),
+            envelope=self.production_pump_envelope.value.value,
             target_whp_MPa=self._pump_target_whp_MPa,
         )
 
