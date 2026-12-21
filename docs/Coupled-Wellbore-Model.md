@@ -1,4 +1,4 @@
-# Coupled Inflow-Wellbore Model (beta)
+# Coupled Wellbore Model (beta)
 
 _Production Wellbore Model 2 (Coupled Inflow-Wellbore) and Power Plant Type 10 (Coupled Wellbore Power Cycle)_
 
