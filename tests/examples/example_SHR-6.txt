@@ -1,15 +1,17 @@
 # Example: Superhot Rock (SHR) 6: Pumped 200 deg.C EGS Well with the coupled wellbore model
 #
-# The 200 deg.C / 36.7 deg.C/km cell of the CATF SHR LCOE analysis (catf-shr-base) run through the same production
-# wellbore chain as the superhot cells (example_SHR-4, example_SHR-5): Gringarten reservoir, the superhot-wellbore
-# Darcy inflow and bottom-to-surface wellbore march, and the Coupled Wellbore Power Cycle plant (Power Plant Type 10). At
-# 200 deg.C and 5.12 km with a productivity index of 0.75 kg/s/bar the 60 kg/s per well cannot reach the surface on
-# its own, so the superhot-wellbore production pump stage (Coupled Wellbore Pump Policy 2, auto) sets a downhole pump at
-# the shallowest depth with a liquid column below it (about 600 m, 190 deg.C intake) and lifts the flow to a liquid
-# wellhead just above its vapor pressure. The production pumping power is subtracted from the plant output and the
-# pumps are costed with the standard GEOPHIRES production pump correlation. Under the wellhead-state plant policy the
-# liquid wellhead (about 191 deg.C) is served by GEOPHIRES's supercritical ORC correlation (correlation_orc plant
-# path), so the plant is costed as a supercritical ORC plant.
+# A 200 deg.C EGS well at 36.7 deg.C/km with the fracture geometry and the early-of-a-kind (EOAK) productivity and
+# injectivity indices of the SHR LCOE Analysis (SWS Geothermal and Clean Air Task Force,
+# https://scientificwebservices.com/shr/), run through the same production wellbore chain as the superhot examples
+# (example_SHR-4, example_SHR-5): Gringarten reservoir, the superhot-wellbore Darcy inflow and bottom-to-surface
+# wellbore march, and the Coupled Wellbore Power Cycle plant (Power Plant Type 10). At 200 deg.C and 5.12 km with a
+# productivity index of 0.75 kg/s/bar the 60 kg/s per well cannot reach the surface on its own, so the superhot-wellbore
+# production pump stage (Coupled Wellbore Pump Policy 2, auto) sets a downhole pump at the shallowest depth with a
+# liquid column below it (about 600 m, 190 deg.C intake) and lifts the flow to a liquid wellhead just above its vapor
+# pressure. The production pumping power is subtracted from the plant output and the pumps are costed with the standard
+# GEOPHIRES production pump correlation. Under the wellhead-state plant policy the liquid wellhead (about 191 deg.C) is
+# served by GEOPHIRES's supercritical ORC correlation (correlation_orc plant path), so the plant is costed as a
+# supercritical ORC plant.
 #
 # Requires the coupled-wellbore extra of the GEOPHIRES installation: see Coupled Wellbore Model (beta) in INSTALL.rst.
 
@@ -46,8 +48,8 @@ Nonvertical Length per Multilateral Section, 1474
 Production Well Diameter, 8.535, -- Inner diameter of 9 5/8 inch casing
 Injection Well Diameter, 8.535
 
-Productivity Index, 0.7482, -- [kg/s/bar] CATF FOAK value (derated NREL 2024b ATB conservative scenario)
-Injectivity Index, 0.9045, -- [kg/s/bar] CATF FOAK value
+Productivity Index, 0.7482, -- [kg/s/bar] EOAK value of the SHR LCOE Analysis (a fraction of the NREL 2024b ATB conservative-scenario value)
+Injectivity Index, 0.9045, -- [kg/s/bar] EOAK value of the SHR LCOE Analysis
 
 Production Flow Rate per Well, 60
 
@@ -102,7 +104,7 @@ Reservoir Stimulation Capital Cost per Production Well, -1, -- Indicates both pr
 
 Field Gathering System Capital Cost Adjustment Factor, 0.339
 
-Well Drilling Cost Correlation, 5, -- Simple per-meter cost, as the CATF top-down drilling cost model
+Well Drilling Cost Correlation, 5, -- Simple per-meter cost, as the SHR LCOE Analysis prices its EOAK wells
 All-in Vertical Drilling Costs, 1500
 All-in Nonvertical Drilling Costs, 1500
 

@@ -574,7 +574,7 @@ warns when the plant entering temperature exceeds the critical temperature.
 
 | | SHR-4 | SHR-5 | SHR-6 |
 |---|---|---|---|
-| Setting | 100 MWe-class superhot EGS modeled on Cape Station Phase I | Newberry NOAK scenario (SHR-3 with the coupled model and longer laterals) | 200 °C cell of the CATF SHR analysis, pumped |
+| Setting | 100 MWe-class superhot EGS modeled on Cape Station Phase I | Newberry NOAK scenario (SHR-3 with the coupled model and longer laterals) | 200 °C EGS well at 36.7 °C/km, pumped |
 | Reservoir | 450 °C, 30 MPa at 3.5 km; Gringarten with variable heat capacity | 450 °C at 4 km; Gringarten with variable heat capacity | 200 °C at 5.12 km; Gringarten |
 | Operating point | 10 MPa target → 71.4 kg/s per well | 60 kg/s prescribed | 60 kg/s prescribed |
 | Initial wellhead | 10.15 MPa, 319 °C, 2770 kJ/kg (vapor, 48 kJ/kg superheat) | 21.6 MPa, 391 °C, 2675 kJ/kg (vapor) | 1.65 MPa, 191 °C, liquid |
