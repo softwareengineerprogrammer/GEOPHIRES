@@ -61,7 +61,7 @@ jobs:
             toxpython: 'python3.11'
             python_arch: 'x64'
             tox_env: 'py311'
-            os: 'macos-latest'
+            os: 'macos-15'  # https://github.com/orgs/community/discussions/211885#discussioncomment-19383282
           - name: 'py311 (windows)'
             python: '3.11'
             toxpython: 'python3.11'
