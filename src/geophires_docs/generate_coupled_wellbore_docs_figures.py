@@ -776,8 +776,8 @@ def well_schematic_figure() -> Path:
             'package',
             [
                 '**1  Inflow (steady radial Darcy)',
-                'ΔP_{res} = μ ṁ ln(r_{e}/r_{w}) / (2π ρ k b)',
-                '~μ, ρ at P_{res} and the feedzone temperature (≤ 3 passes)',
+                'ṁ ln(r_{e}/r_{w}) / (2π k b) = ∫ (ρ/μ) dP,  P_{bh} to P_{res}',
+                '~ρ/μ along the isenthalpic path (default; see 2.1)',
             ],
             70,
         ),

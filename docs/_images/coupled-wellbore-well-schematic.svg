@@ -59,8 +59,8 @@
 <text x="440.0" y="636.1" font-size="11" fill="#52606d" text-anchor="middle" font-weight="normal" font-style="italic">radial Darcy inflow, k·b</text>
 <rect x="600.0" y="30.0" width="380.0" height="70.0" rx="7" fill="#e1f5ee" stroke="#2f8f6b" stroke-width="1.4"/>
 <text x="612.0" y="53.7" font-size="12.5" fill="#0f5132" text-anchor="start" font-weight="bold">1  Inflow (steady radial Darcy)</text>
-<text x="612.0" y="70.0" font-size="12.5" fill="#1f2933" text-anchor="start" font-weight="normal">ΔP<tspan baseline-shift="sub" font-size="72%">res</tspan> = μ ṁ ln(r<tspan baseline-shift="sub" font-size="72%">e</tspan>/r<tspan baseline-shift="sub" font-size="72%">w</tspan>) / (2π ρ k b)</text>
-<text x="612.0" y="84.4" font-size="10.625" fill="#52606d" text-anchor="start" font-weight="normal">μ, ρ at P<tspan baseline-shift="sub" font-size="72%">res</tspan> and the feedzone temperature (≤ 3 passes)</text>
+<text x="612.0" y="70.0" font-size="12.5" fill="#1f2933" text-anchor="start" font-weight="normal">ṁ ln(r<tspan baseline-shift="sub" font-size="72%">e</tspan>/r<tspan baseline-shift="sub" font-size="72%">w</tspan>) / (2π k b) = ∫ (ρ/μ) dP,  P<tspan baseline-shift="sub" font-size="72%">bh</tspan> to P<tspan baseline-shift="sub" font-size="72%">res</tspan></text>
+<text x="612.0" y="84.4" font-size="10.625" fill="#52606d" text-anchor="start" font-weight="normal">ρ/μ along the isenthalpic path (default; see 2.1)</text>
 <rect x="600.0" y="112.0" width="380.0" height="70.0" rx="7" fill="#e1f5ee" stroke="#2f8f6b" stroke-width="1.4"/>
 <text x="612.0" y="135.7" font-size="12.5" fill="#0f5132" text-anchor="start" font-weight="bold">2  Entry into the well (isenthalpic)</text>
 <text x="612.0" y="152.0" font-size="12.5" fill="#1f2933" text-anchor="start" font-weight="normal">h<tspan baseline-shift="sub" font-size="72%">fz</tspan> = h(P<tspan baseline-shift="sub" font-size="72%">res</tspan>, T<tspan baseline-shift="sub" font-size="72%">res</tspan>);  state (P<tspan baseline-shift="sub" font-size="72%">bh</tspan>, h<tspan baseline-shift="sub" font-size="72%">fz</tspan>)</text>

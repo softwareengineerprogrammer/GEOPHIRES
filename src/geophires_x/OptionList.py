@@ -297,6 +297,17 @@ class CoupledWellborePumpEnvelope(GeophiresNamedInputEnum):
     OMIT = 3, 'omit'
 
 
+class CoupledWellboreInflowPropertyModel(GeophiresNamedInputEnum):
+    """
+    The fluid state at which the coupled wellbore model evaluates density and viscosity in its radial Darcy inflow. The
+    values are superhot-wellbore's inflow property models, with hyphens in place of its underscores.
+    """
+
+    PSEUDO_PRESSURE = 1, 'pseudo-pressure'
+    PSEUDO_PRESSURE_ISOTHERMAL = 2, 'pseudo-pressure-isothermal'
+    UPSTREAM = 3, 'upstream'
+
+
 class CoupledWellborePlantPolicy(GeophiresNamedInputEnum):
     """
     How the Coupled Wellbore Power Cycle plant (PlantType.COUPLED_WELLBORE) converts the wellhead state of each time

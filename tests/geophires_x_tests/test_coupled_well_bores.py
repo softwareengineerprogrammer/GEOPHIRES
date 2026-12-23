@@ -18,6 +18,7 @@ from tests.base_test_case import BaseTestCase
 # ruff: noqa: I001
 from geophires_x.Model import Model
 from geophires_x.MPFNumericalReservoir import MPFNumericalReservoir
+from geophires_x.OptionList import CoupledWellboreInflowPropertyModel
 from geophires_x.OptionList import CoupledWellborePlantPolicy
 from geophires_x.OptionList import CoupledWellborePumpEnvelope
 from geophires_x.OptionList import CoupledWellborePumpPolicy
@@ -267,9 +268,10 @@ class CoupledWellBoresTestCase(BaseTestCase):
         self.assertGreater(wellbores.redrill.value, 0)
         self.assertLess(np.min(reserv.Tresoutput.value), 0.95 * reserv.Trock.value)
         np.testing.assert_allclose(profile.T_reservoir_C, reserv.Tresoutput.value)
-        # (with the flow held, the wellhead pressure rises slightly as the cooler fluid gets denser)
+        # With the flow held, the wellhead pressure rises as the cooler fluid gets denser. The stream turns two-phase,
+        # so its temperature follows the saturation temperature up while its enthalpy falls.
         self.assertGreater(np.max(profile.whp_MPa) - np.min(profile.whp_MPa), 0.05)
-        self.assertLess(np.min(profile.production_temperature_C), first.T_wellhead_C)
+        self.assertLess(np.min(profile.h_wellhead_MJkg), first.h_wellhead_MJkg - 0.1)
         self.assertLess(np.min(wellbores.coupled_feedzone_temperature.value), first.T_feedzone_C)
 
         # Production well state reported through the standard well bore outputs
@@ -367,6 +369,14 @@ class CoupledWellBoresTestCase(BaseTestCase):
             ({'Coupled Wellbore Pump Policy': 0}, '1 (never), 2 (auto), 3 (always)'),
             ({'Coupled Wellbore Pump Envelope': 'ignore'}, '1 (flag), 2 (enforce), 3 (omit)'),
             ({'Coupled Wellbore Pump Envelope': 4}, '1 (flag), 2 (enforce), 3 (omit)'),
+            (
+                {'Coupled Wellbore Inflow Property Model': 'downstream'},
+                '1 (pseudo-pressure), 2 (pseudo-pressure-isothermal), 3 (upstream)',
+            ),
+            (
+                {'Coupled Wellbore Inflow Property Model': 4},
+                '1 (pseudo-pressure), 2 (pseudo-pressure-isothermal), 3 (upstream)',
+            ),
         ):
             with self.subTest(params=params):
                 with self.assertRaises(ValueError) as cm:
@@ -383,8 +393,14 @@ class CoupledWellBoresTestCase(BaseTestCase):
         self.assertIs(model.wellbores.production_pump.value, CoupledWellborePumpPolicy.AUTO)
         self.assertIs(model.wellbores.production_pump_envelope.value, CoupledWellborePumpEnvelope.FLAG)
         self.assertIs(model.surfaceplant.plant_policy.value, CoupledWellborePlantPolicy.CYCLE_ONLY)
+        self.assertIs(model.wellbores.inflow_property_model.value, CoupledWellboreInflowPropertyModel.PSEUDO_PRESSURE)
 
         for name, parameter, member in (
+            (
+                'Coupled Wellbore Inflow Property Model',
+                lambda m: m.wellbores.inflow_property_model,
+                CoupledWellboreInflowPropertyModel.UPSTREAM,
+            ),
             ('Coupled Wellbore Pump Policy', lambda m: m.wellbores.production_pump, CoupledWellborePumpPolicy.ALWAYS),
             (
                 'Coupled Wellbore Pump Envelope',
@@ -408,6 +424,48 @@ class CoupledWellBoresTestCase(BaseTestCase):
         client = coupled_well_bores_module._import_coupled_wellbore_client()
         self.assertEqual(tuple(it.value for it in CoupledWellborePumpPolicy), tuple(client.PUMP_MODES))
         self.assertEqual(tuple(it.value for it in CoupledWellborePumpEnvelope), tuple(client.PUMP_ENVELOPES))
+
+    @unittest.skipUnless(SUPERHOT_WELLBORE_AVAILABLE, 'superhot-wellbore is not installed')
+    def test_inflow_property_model_names_are_the_ones_superhot_wellbore_takes(self):
+        """They are passed to superhot-wellbore with underscores for their hyphens."""
+        from superhot_wellbore.client.config import INFLOW_PROPERTY_MODES
+
+        self.assertEqual(
+            {it.value.replace('-', '_') for it in CoupledWellboreInflowPropertyModel}, set(INFLOW_PROPERTY_MODES)
+        )
+
+    @unittest.skipUnless(SUPERHOT_WELLBORE_AVAILABLE, 'superhot-wellbore is not installed')
+    def test_inflow_property_model(self):
+        """
+        The example's superhot fluid expands on its way to the well. Integrated along that path, its density and
+        mobility give less flow at the target wellhead pressure than the Productivity Index would at the same
+        drawdown; taken at the denser upstream state of Scott (2026), they give more. The well delivers the least
+        when the path is isothermal, the fluid then expanding the most.
+        """
+        productivity_index = 0.35  # kg/s/bar, the example's
+        flow_rate_kgs = {}
+        for inflow_property_model in CoupledWellboreInflowPropertyModel:
+            with self.subTest(inflow_property_model=inflow_property_model.value):
+                model = self._model(
+                    {'Coupled Wellbore Inflow Property Model': inflow_property_model.int_value, **_FAST_SOLVE}
+                )
+                profile = model.wellbores.coupled_profile
+                self.assertEqual(
+                    profile.request.reservoir.inflow_properties, inflow_property_model.value.replace('-', '_')
+                )
+                self.assertAlmostEqual(model.wellbores.transmissivity_md_m, 1000.0, delta=50.0)
+
+                first = profile.initial
+                flow_rate_kgs[inflow_property_model.value] = first.mass_flow_kgs
+                effective_productivity_index = first.mass_flow_kgs / (first.dP_reservoir_MPa * 10.0)
+                if inflow_property_model is CoupledWellboreInflowPropertyModel.UPSTREAM:
+                    self.assertGreater(effective_productivity_index, 1.5 * productivity_index)
+                else:
+                    self.assertLess(effective_productivity_index, 0.9 * productivity_index)
+
+        self.assertAlmostEqual(flow_rate_kgs['pseudo-pressure'], 44.8, delta=0.1)
+        self.assertAlmostEqual(flow_rate_kgs['pseudo-pressure-isothermal'], 37.7, delta=0.1)
+        self.assertAlmostEqual(flow_rate_kgs['upstream'], 71.4, delta=0.1)
 
     # ------------------------------------------------------------------------------------------------------------
     # Production pump
@@ -1062,8 +1120,12 @@ class CoupledWellBoresTestCase(BaseTestCase):
                 'Injection Reservoir Inflation Rate': 0,
                 'Coupled Wellbore Feedzone Transmissivity': 1000,
                 'Maximum Temperature': 400,
+                # A flow rate the well still delivers once the overpressure has depleted; the flow rate that delivers
+                # the target wellhead pressure at the initial 33 MPa is beyond the well at 30.3 MPa.
+                'Production Flow Rate per Well': 40,
                 **_FAST_SOLVE,
-            }
+            },
+            without=('Production Wellhead Pressure',),
         )
         reserv = model.reserv
         wellbores: CoupledWellBores = model.wellbores

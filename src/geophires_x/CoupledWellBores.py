@@ -28,7 +28,9 @@ The standard GEOPHIRES parameters are reused wherever their meaning is the same:
   Hydrostatic Pressure (or the built-in correlation), Overpressure Percentage and Overpressure Depletion Rate.
 * Deliverability: Productivity Index, converted to the transmissivity (permeability-thickness product) of the Darcy
   inflow model at the initial reservoir state. Coupled Wellbore Feedzone Transmissivity can be given instead to specify the
-  transmissivity directly, as in Scott (2026).
+  transmissivity directly, as in Scott (2026). Coupled Wellbore Inflow Property Model says where the density and
+  viscosity of that inflow are taken: integrated along the path the fluid follows to the well (the default), or at the
+  single state Scott (2026) uses.
 * Drainage geometry: the feedzone thickness is the fracture height, and the drainage radius is that of a cylinder of
   that thickness holding one production well's share of the (calculated) reservoir volume.
 * Well: Reservoir Depth (feedzone depth) and Production Well Diameter (casing inner diameter).
@@ -76,7 +78,7 @@ superhot-wellbore is an optional dependency: the coupled-wellbore extra of the G
 In an editable installation, install it with ``pip install -e ".[coupled-wellbore]"``. To install the package on its
 own::
 
-    pip install git+https://github.com/softwareengineerprogrammer/superhot-wellbore.git@v1.1.0
+    pip install git+https://github.com/softwareengineerprogrammer/superhot-wellbore.git@v1.2.0
 
 Reference: Scott, S.W. (2026), Thermo-hydraulic drivers of superhot geothermal well performance, Geothermics, 141,
 103784. https://doi.org/10.1016/j.geothermics.2026.103784
@@ -108,6 +110,7 @@ from .Units import (
 )
 from .WellBores import WellBores, PRODUCTION_WELLBORE_MODEL_PARAMETER_NAME
 from .OptionList import (
+    CoupledWellboreInflowPropertyModel,
     CoupledWellborePumpEnvelope,
     CoupledWellborePumpPolicy,
     PlantType,
@@ -130,7 +133,7 @@ COUPLED_WELLBORE_MODEL_LABEL = (
     f'({ProductionWellboreModel.COUPLED_WELLBORE.value})'
 )
 
-SUPERHOT_WELLBORE_RELEASE = 'v1.1.0'
+SUPERHOT_WELLBORE_RELEASE = 'v1.2.0'
 """The superhot-wellbore release tag that GEOPHIRES depends on (setup.py) and that the example outputs were made with."""
 
 SUPERHOT_WELLBORE_INSTALL_HINT = (
@@ -205,6 +208,23 @@ class CoupledWellBores(WellBores):
             'controls the radial Darcy drawdown in the coupled wellbore model. Leave at -1 to derive it '
             'from the Productivity Index at the initial reservoir state; specify it to parameterize the inflow as in '
             'Scott (2026).',
+        )
+
+        self.inflow_property_model = self.ParameterDict[self.inflow_property_model.Name] = intParameter(
+            'Coupled Wellbore Inflow Property Model',
+            DefaultValue=CoupledWellboreInflowPropertyModel.PSEUDO_PRESSURE.int_value,
+            AllowableRange=[it.int_value for it in CoupledWellboreInflowPropertyModel],
+            ValuesEnum=CoupledWellboreInflowPropertyModel,
+            UnitType=Units.NONE,
+            ToolTipText='; '.join([f'{it.int_value}: {it.value}' for it in CoupledWellboreInflowPropertyModel])
+            + '. Where the radial Darcy inflow of the coupled wellbore model takes the density and viscosity of the '
+            'fluid: pseudo-pressure (integrated over pressure from the far field to the bottom of the well at '
+            'constant enthalpy, the path the fluid follows as it expands toward the well), '
+            'pseudo-pressure-isothermal (the same integral at the far-field temperature) or upstream (one state, the '
+            'far-field pressure at the feedzone temperature, as in Scott (2026)). The three agree for liquid water. '
+            'Steam-like and supercritical fluid expands and cools on the way to the well, so the upstream state is '
+            'denser and more mobile than any state on that path, and upstream then gives a higher flow rate for a '
+            'given drawdown than either integral. The value can be given by its name in place of its number.',
         )
 
         self.casing_roughness = self.ParameterDict[self.casing_roughness.Name] = floatParameter(
@@ -725,10 +745,15 @@ class CoupledWellBores(WellBores):
         """
         Transmissivity of the Darcy inflow model: specified directly, or derived from the Productivity Index.
 
-        The superhot-wellbore Darcy model gives a drawdown dP = mu * m * ln(re/rw) / (2 pi rho k b) with the fluid
-        properties evaluated at the far-field reservoir state, so a productivity index PI = m / dP corresponds to
-        k b = PI * mu * ln(re/rw) / (2 pi rho) at that state. The effective productivity index of the solved well is
-        somewhat higher because expansion cooling raises the fluid density near the wellbore.
+        The superhot-wellbore Darcy model gives a drawdown dP = mu * m * ln(re/rw) / (2 pi rho k b), so a productivity
+        index PI = m / dP corresponds to k b = PI * mu * ln(re/rw) / (2 pi rho). The conversion takes mu and rho at the
+        far-field reservoir state, which makes Productivity Index the productivity of the well at a small drawdown.
+
+        The productivity of the solved well differs from it where the fluid properties change between the far field
+        and the well (Coupled Wellbore Inflow Property Model). Along the path the fluid follows, steam-like and
+        supercritical fluid expands, so its density and mobility fall and the pseudo-pressure models give a lower
+        productivity at a large drawdown than at a small one. The upstream model takes the properties at the far-field
+        pressure and the feedzone temperature, a denser state than any on that path, and gives a higher one.
         """
         if self.transmissivity.value > 0:
             model.logger.info(
@@ -1044,6 +1069,7 @@ class CoupledWellBores(WellBores):
                 T_reservoir_C=T_reservoir_C,
                 transmissivity_md_m=self.transmissivity_md_m,
                 drainage_radius_m=self.drainage_radius_m,
+                inflow_properties=self.inflow_property_model.value.value.replace('-', '_'),
             ),
             well=sh.WellConfig(
                 depth_m=depth_m,

@@ -87,7 +87,7 @@ Fracture Width, 305
 Fracture Height, 100
 
 Reservoir Hydrostatic Pressure, 30000, -- [kPa] Far-field reservoir pressure: the reference 30 MPa reservoir in Scott (2026). Overpressure Percentage and Overpressure Depletion Rate would make it decline.
-Productivity Index, 0.35, -- [kg/s/bar] Equivalent to the Scott (2026) reference transmissivity of ~1000 md*m at 450 deg.C and 30 MPa; the effective productivity index of the solved well is higher because expansion cooling raises the fluid density near the wellbore.
+Productivity Index, 0.35, -- [kg/s/bar] Equivalent to the Scott (2026) reference transmissivity of ~1000 md*m at 450 deg.C and 30 MPa. It is the productivity of the well at a small drawdown. The fluid expands on its way to the well, so the solved well delivers less per bar at its full drawdown (see Coupled Wellbore Inflow Property Model).
 Injectivity Index, 1.38, -- Fervo_Project_Cape-6
 
 Water Loss Fraction, 0.01
@@ -102,14 +102,15 @@ Circulation Pump Efficiency, 0.80
 
 Production Wellbore Model, 2, -- Self-flowing superhot wells simulated with the superhot-wellbore package in place of Ramey's model, the productivity-index inflow model and production well pumping.
 
-Number of Production Wells, 4, -- With the superhot power cycle each self-flowing well yields roughly 30 MWe, so half of Fervo_Project_Cape-6's 8 producers give a 100 MWe-class project.
-Number of Injection Wells per Production Well, 0.75
+Number of Production Wells, 5, -- Each self-flowing well yields roughly 21 MWe net through the coupled wellbore power cycle, so 5 producers give a 100 MWe-class project.
+Number of Injection Wells per Production Well, 0.8, -- 4 injection wells
 
 Production Well Diameter, 8.535, -- [inch] Inner diameter of 9 5/8 inch casing, as for IDDP-1 (0.217 m) in Scott (2026).
 Injection Well Diameter, 8.535
 
 Production Wellhead Pressure, 10 MPa, -- Target wellhead pressure; the initial flow rate that delivers it is solved for. Give Production Flow Rate per Well instead to prescribe the flow rate.
 
+Coupled Wellbore Inflow Property Model, 1, -- pseudo-pressure (the default): the density and viscosity of the Darcy inflow are integrated along the path the fluid follows from the far field to the well, at constant enthalpy. Scott (2026) takes them at one state, the far-field pressure at the feedzone temperature (3, upstream). That state is denser than any on the path, and it gives 71.4 kg/s per well here in place of 44.8.
 Coupled Wellbore Heat Loss Coefficient, 2.5, -- [W/m/K] Wellbore-to-formation heat loss coefficient (Scott, 2026).
 Coupled Wellbore Casing Roughness, 4.6e-5, -- [m]
 Coupled Wellbore Maximum Solve Points, 4, -- Coupled reservoir-wellbore solves over the plant lifetime; each takes seconds.

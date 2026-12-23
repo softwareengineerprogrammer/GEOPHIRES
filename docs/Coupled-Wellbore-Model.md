@@ -39,7 +39,7 @@ history; the coupled model provides everything between the far field and the wel
 ## Reviewer guide
 
 **How to respond.** Comment on the pull request or send notes, citing the question IDs in section 8 (R1–R14) and the
-known-issue IDs in section 7 (K1–K23). Each question states what the model assumes now and what we would change
+known-issue IDs in section 7 (K1–K24). Each question states what the model assumes now and what we would change
 depending on the answer.
 
 **Where to focus by expertise:**
@@ -93,14 +93,14 @@ pip install -e ".[coupled-wellbore]"
 To install the package on its own:
 
 ```
-pip install git+https://github.com/softwareengineerprogrammer/superhot-wellbore.git@v1.1.0
+pip install git+https://github.com/softwareengineerprogrammer/superhot-wellbore.git@v1.2.0
 ```
 
 ### What changes compared with the standard wellbore model
 
 | Quantity | Standard GEOPHIRES | Coupled wellbore model |
 |---|---|---|
-| Reservoir drawdown | `ΔP = ṁ / PI` (Productivity Index) | radial Darcy flow with transmissivity `k·b`, fluid properties evaluated at the flowing state (2.1) |
+| Reservoir drawdown | `ΔP = ṁ / PI` (Productivity Index) | radial Darcy flow with transmissivity `k·b`, fluid properties taken along the path of the fluid to the well (2.1) |
 | Flow rate per well | input | input, or solved for a target wellhead pressure at the start of production (3.4) |
 | Wellbore heat loss | Ramey's transient model, or a fixed temperature drop | steady conduction with a constant coefficient `U` to a static geotherm (2.2) |
 | Wellbore pressure and phase | not modeled; liquid assumed | pressure–enthalpy march with flashing, superheated and supercritical states (2.2) |
@@ -134,8 +134,29 @@ wellbore radius `r_w`:
 - `r_w` is half the casing inner diameter (Production Well Diameter).
 - `r_e` is derived from the reservoir volume (3.2).
 
-**Fluid properties.** Viscosity `μ` and density `ρ` come from CoolProp at the far-field pressure `P_res` and a
-temperature that is iterated:
+**Fluid properties.** The drawdown formula holds for constant `μ` and `ρ`. Steam-like and supercritical fluid expands
+as its pressure falls toward the well, so both change along the way. Coupled Wellbore Inflow Property Model sets how
+the inflow accounts for that:
+
+| Value | `ρ` and `μ` are taken | |
+|---|---|---|
+| 1 `pseudo-pressure` (default) | along the flow path, at constant enthalpy | the path of the isenthalpic entry below |
+| 2 `pseudo-pressure-isothermal` | along the flow path, at the far-field temperature | the rock reheats the fluid as it expands |
+| 3 `upstream` | at one state: the far-field pressure and the feedzone temperature | the model of Scott (2026) |
+
+_Pseudo-pressure (1 and 2)._ Steady radial Darcy flow of a fluid whose properties vary with pressure obeys the mass
+form of the real-gas pseudo-pressure relation of gas-well analysis (Al-Hussainy et al., 1966):
+
+```
+ṁ · ln(r_e / r_w) / (2π · k·b) = ∫ (ρ/μ) dP,  from P_bh to P_res
+```
+
+`ρ/μ` comes from CoolProp along the path, in pressure steps of at most 0.05 MPa down to 0.1 MPa, and `P_bh` is the
+pressure at which the integral equals the left-hand side. No iteration is needed. If the integral down to 0.1 MPa is
+still too small, the flow is beyond the inflow capacity and the state fails. With constant properties the integral is
+`(ρ/μ) · ΔP_res`, which is the drawdown formula.
+
+_Upstream (3)._ `μ` and `ρ` come from CoolProp at the far-field pressure `P_res` and a temperature that is iterated:
 
 1. Start from the reservoir temperature.
 2. After each pass, set the temperature to the feedzone temperature.
@@ -148,15 +169,35 @@ the passes converge to is found directly: the root of `P_res − ΔP_res(T_fz(P_
 If there is none, the flow is beyond the inflow capacity and the state fails. When the passes converge, their state is
 used as is. See K4.
 
-The properties are therefore evaluated at a mixed state, (far-field pressure, feedzone temperature). The package
-documents that this underpredicts the drawdown by about 10–15 % at 4 MPa drawdown and 30–40 % at 8 MPa under IDDP-1
-conditions. It keeps this choice because the resulting calibrated transmissivities agree better with independent
-estimates (Scott, 2026). See R1 and K4.
+The properties are then those of a mixed state, (far-field pressure, feedzone temperature). The package documents that
+this underpredicts the drawdown by about 10–15 % at 4 MPa drawdown and 30–40 % at 8 MPa under IDDP-1 conditions. It
+keeps this choice because the resulting calibrated transmissivities agree better with independent estimates
+(Scott, 2026).
 
-**Entry into the well** is isenthalpic. The specific enthalpy of the far-field state, `h = h(P_res, T_res)`, is
-carried to the flowing bottom-hole pressure, so the feedzone state is (`P_bh`, `h`). Expansion cools steam-like and
-supercritical fluid strongly, and can flash it at the sandface. Compressed liquid warms slightly (the Joule–Thomson
-effect): in example SHR-6 the feedzone is 200.9 °C for a 199.9 °C reservoir. The state fails if `P_bh` < 0.5 MPa.
+_The three compared._ They agree where `ρ/μ` hardly changes between the far field and the well, as in the liquid water
+of SHR-6. In SHR-4 they do not. The states below are those of each model's solved well:
+
+| State | Pressure, temperature | `ρ` (kg/m³) | `ρ/μ` relative to the far field |
+|---|---|---|---|
+| far field | 30 MPa, 450 °C | 148 | 1.00 |
+| at the well, isenthalpic path (1) | 14.9 MPa, 368 °C | 75 | 0.66 |
+| at the well, isothermal path (2) | 14.0 MPa, 450 °C | 50 | 0.38 |
+| upstream state (3) | 30 MPa, 392 °C | 453 | 1.78 |
+
+The upstream state pairs the pressure at the far-field end of the path with the temperature at the well end, so it is
+denser and more mobile than any state the fluid passes through. Its enthalpy is 1983 kJ/kg; the fluid carries
+2821 kJ/kg. For SHR-4's 10 MPa wellhead pressure the three models give 44.8, 37.7 and 71.4 kg/s per well. The
+isenthalpic integral down to 0.1 MPa allows 64 kg/s, so the upstream flow rate is more than this transmissivity
+delivers at any drawdown along that path.
+
+GEOPHIRES defaults to value 1, because the model already takes the fluid to the well at constant enthalpy. Value 2 is
+the other limit, in which the rock holds the fluid at the far-field temperature. See R1 and K4.
+
+**Entry into the well** is isenthalpic in all three models. The specific enthalpy of the far-field state,
+`h = h(P_res, T_res)`, is carried to the flowing bottom-hole pressure, so the feedzone state is (`P_bh`, `h`).
+Expansion cools steam-like and supercritical fluid strongly, and can flash it at the sandface. Compressed liquid warms
+slightly (the Joule–Thomson effect): in example SHR-6 the feedzone is 200.9 °C for a 199.9 °C reservoir. The state
+fails if `P_bh` < 0.5 MPa.
 
 **Idealizations:**
 
@@ -165,9 +206,8 @@ effect): in example SHR-6 the feedzone is 200.9 °C for a 199.9 °C reservoir. T
 - single-phase flow in the reservoir;
 - no hydrostatic correction between the reservoir pressure datum and the feedzone.
 
-The package calls the result "an idealized upper bound" on deliverability. It also offers a skin factor and a mass
-pseudo-pressure form of the inflow (R1, R3). GEOPHIRES does not expose them yet, so it uses the model above with no
-skin.
+The package calls the result "an idealized upper bound" on deliverability. It also offers a skin factor (R3), which
+GEOPHIRES does not expose yet.
 
 ### 2.2 Wellbore flow
 
@@ -296,9 +336,15 @@ The cycle fails, giving no power, if the wellhead pressure is below 1 MPa.
 **Binary cycle.** The working fluid is water at 1 MPa, not an organic fluid (following Dichter, 2025).
 
 - It is heated from 40 °C to 5 K below the geofluid temperature (the hot-end pinch).
-- The geofluid is cooled to the rejection temperature. GEOPHIRES sets this to Injection Temperature, but at least
-  41 °C.
-- There is no internal pinch check and no feed pump work.
+- The geofluid is cooled to the rejection temperature, which GEOPHIRES sets to Injection Temperature but at least
+  41 °C, and the working-fluid flow follows from the energy balance. Where that flow would bring the two streams closer
+  than 5 K inside the exchanger, it is the largest flow that keeps 5 K everywhere, and the geofluid leaves warmer than
+  the rejection temperature. The heat left in it is not converted.
+- The limit is usually where the working fluid starts to boil (179.9 °C). Dense and supercritical geofluid reaches
+  that temperature with too little heat left to preheat the flow its hotter part could evaporate. At SHR-5's initial
+  wellhead (21.2 MPa, 389 °C) the limit lowers the flow and the output by 4.7 %, and the geofluid leaves at 78 °C. It
+  is injected at 50 °C. See K19.
+- There is no feed pump work.
 - The cycle fails if the working fluid cannot boil, i.e. if its outlet temperature, 5 K below the wellhead temperature,
   is at or below the 180 °C saturation temperature at 1 MPa. With the defaults this affects superheated wellheads
   below about 0.68 MPa. See K20.
@@ -326,9 +372,10 @@ _Figure 4. Pressure and temperature along the three example wells at their first
 solved states. The shaded bands are two-phase. Details:_
 
 - _SHR-4 enters the well as superheated steam and stays vapor to the wellhead. By the end of its redrilling period
-  (5.4 years, 425 °C far field) some of the steam condenses on the way up, and the upper 2 km are two-phase._
-- _SHR-5 enters the well supercritical and reaches the surface as vapor at 21.6 MPa. By the end of its redrilling period
-  (9.8 years, 427 °C far field) the wellhead has fallen to 20.9 MPa and 372 °C._
+  (9.5 years, 422 °C far field) some of the steam condenses on the way up, and the upper 1.9 km are two-phase. The
+  whole column is then at a higher pressure, because the cooler, denser fluid reaches the well with less drawdown._
+- _SHR-5 enters the well supercritical and reaches the surface as vapor at 21.2 MPa. By the end of its redrilling period
+  (9.9 years, 427 °C far field) the wellhead has fallen to 20.7 MPa and 371 °C._
 - _SHR-6 cannot lift 60 kg/s from 5.1 km on its own and is pumped from 600 m. The pump appears as the pressure step._
 
 _The formation temperature (grey) is the static geotherm used for heat loss._
@@ -349,7 +396,7 @@ The model reuses standard GEOPHIRES parameters wherever their meaning is the sam
 |---|---|---|
 | Reservoir model temperature history (`Tresoutput`) | far-field temperature `T_res(t)` | any thermal reservoir model; redrilled by the standard wellbore pass (3.5) |
 | Reservoir Hydrostatic Pressure (or the built-in correlation) × Overpressure Percentage | far-field pressure `P_res,0` | history `P_res(t)` from the standard Overpressure Depletion Rate mechanism |
-| Productivity Index | transmissivity `k·b = PI · μ · ln(r_e/r_w) / (2π ρ)`, with μ, ρ at (P_res,0, T_res,0) | unless Coupled Wellbore Feedzone Transmissivity is given; see R2 |
+| Productivity Index | transmissivity `k·b = PI · μ · ln(r_e/r_w) / (2π ρ)`, with μ, ρ at (P_res,0, T_res,0) | the well's productivity at small drawdown (3.4), unless Coupled Wellbore Feedzone Transmissivity is given; see R2 |
 | Fracture Height | feedzone thickness `b` | used for `r_e` only |
 | Calculated reservoir volume ÷ Number of Production Wells | `r_e = √(V_well / (π b))` | must exceed 2 `r_w`; see R3 |
 | Reservoir Depth | well depth (feedzone) | rounded to whole integration steps |
@@ -392,6 +439,7 @@ a constant heat capacity is used across the peak. With other wellbore models, GE
 | Parameter | Default | Meaning |
 |---|---|---|
 | Coupled Wellbore Feedzone Transmissivity | −1 (derive from PI) | `k·b` in md·m, as in Scott (2026) |
+| Coupled Wellbore Inflow Property Model | 1 (pseudo-pressure) | 1 pseudo-pressure / 2 pseudo-pressure-isothermal / 3 upstream (2.1) |
 | Coupled Wellbore Casing Roughness | 4.6×10⁻⁵ m | absolute roughness for Swamee–Jain |
 | Coupled Wellbore Heat Loss Coefficient | 2.5 W/m/K | `U` per metre of well |
 | Coupled Wellbore Integration Step | 10 m | march step Δz (whole metres) |
@@ -406,8 +454,8 @@ a constant heat capacity is used across the peak. With other wellbore models, GE
 | Coupled Wellbore Plant Policy | 1 (cycle-only) | 1 cycle-only / 2 correlation-first / 3 best-output (4) |
 | Coupled Wellbore ORC Maximum Wellhead Temperature | 245 °C | ORC/double-flash boundary for liquid wellheads (4) |
 
-The two pump parameters and the plant policy take the number of a value or its name: `Coupled Wellbore Plant Policy, 3`
-and `Coupled Wellbore Plant Policy, best-output` are the same input.
+The inflow property model, the two pump parameters and the plant policy take the number of a value or its name:
+`Coupled Wellbore Plant Policy, 3` and `Coupled Wellbore Plant Policy, best-output` are the same input.
 
 ### 3.4 Operating point and flow rate
 
@@ -421,15 +469,17 @@ point is set in one of three ways:
   0.15 MPa. The reservoir model is then re-run with that flow rate, so that its thermal decline reflects the actual
   production.
 
-**After the start.** The flow rate is held, and the wellhead pressure responds to the reservoir decline. SHR-5 shows
-this: its wellhead pressure falls from 21.6 to 20.9 MPa in the 9.8 years before redrilling. Holding the flow rather than the wellhead
-pressure is a GEOPHIRES structural constraint; see R12.
+**After the start.** The flow rate is held, and the wellhead pressure responds to the reservoir decline. In SHR-5 it
+falls from 21.2 to 20.7 MPa in the 9.9 years before redrilling, as the cooler column gets heavier. In SHR-4 it rises
+from 10.1 to 13.8 MPa in 9.5 years: the cooler, denser fluid reaches the well with 4.2 MPa less drawdown, which
+outweighs the heavier column. Holding the flow, not the wellhead pressure, is a GEOPHIRES structural constraint; see
+R12.
 
-**Effective productivity index.** Because Darcy properties are evaluated at the flowing state (2.1), the solved well's
-effective productivity index can differ considerably from the input Productivity Index near the pseudo-critical line.
-In SHR-4, the input of 0.35 kg/s/bar gives 71.4 kg/s at 11.5 MPa drawdown, an effective 0.62 kg/s/bar. The reason is
-that at 30 MPa, water at the feedzone temperature (392 °C) is 3.1 times as dense and 1.7 times as viscous as at the
-far-field 450 °C, which raises `ρ/μ`, and with it the deliverability, by a factor of 1.8. See R2.
+**Effective productivity index.** Productivity Index is converted to transmissivity with the far-field `ρ/μ` (3.2),
+so it is the productivity of the well at a small drawdown. Where `ρ/μ` changes along the flow path, the solved well
+delivers a different flow per unit drawdown. In SHR-4 the input of 0.35 kg/s/bar gives 44.8 kg/s at 15.1 MPa drawdown,
+an effective 0.30 kg/s/bar, because the expanding fluid loses a third of its mobility on the way to the well (2.1).
+With the upstream inflow properties the same input gives 71.4 kg/s at 11.5 MPa, an effective 0.62 kg/s/bar. See R2.
 
 ### 3.5 Time discretization, redrilling and interpolation
 
@@ -471,7 +521,7 @@ reuses solved histories.
 _Figure 6. Far-field, feedzone and wellhead temperatures, wellhead pressure and plant output of the example wells.
 Open markers are solved states; lines between them are interpolated._
 
-- _SHR-4 is redrilled every 5.4 years and SHR-5 every 9.8 years, each time the reservoir gives up 10 % less heat per
+- _SHR-4 is redrilled every 9.5 years and SHR-5 every 9.9 years, each time the reservoir gives up 10 % less heat per
   kilogram of water than at the start. The wellhead response within a period is interpolated between the solved states,
   so the number of solve points matters (R14)._
 - _The plant-output shading shows the cycle that served each time step._
@@ -558,7 +608,8 @@ pumping explicitly. See R9.
 
 **Heat extraction** uses an enthalpy balance, `n ṁ (h_wh − h_inj)`, with `h_inj` the liquid enthalpy at Injection
 Temperature and the initial wellhead pressure. The first-law efficiency reported is net electricity divided by this
-heat.
+heat. It includes the heat that the binary cycle leaves in the geofluid when its approach temperature keeps it from
+cooling the geofluid to the injection temperature (2.4).
 
 **Costing.** The plant is costed with the conventional correlation of its plant path (last column), unless Capital
 Cost for Power Plant for Electricity Generation is given.
@@ -576,13 +627,13 @@ warns when the plant entering temperature exceeds the critical temperature.
 |---|---|---|---|
 | Setting | 100 MWe-class superhot EGS modeled on Cape Station Phase I | Newberry NOAK scenario (SHR-3 with the coupled model and longer laterals) | 200 °C EGS well at 36.7 °C/km, pumped |
 | Reservoir | 450 °C, 30 MPa at 3.5 km; Gringarten with variable heat capacity | 450 °C at 4 km; Gringarten with variable heat capacity | 200 °C at 5.12 km; Gringarten |
-| Operating point | 10 MPa target → 71.4 kg/s per well | 60 kg/s prescribed | 60 kg/s prescribed |
-| Initial wellhead | 10.15 MPa, 319 °C, 2770 kJ/kg (vapor, 48 kJ/kg superheat) | 21.6 MPa, 391 °C, 2675 kJ/kg (vapor) | 1.65 MPa, 191 °C, liquid |
+| Operating point | 10 MPa target → 44.8 kg/s per well | 60 kg/s prescribed | 60 kg/s prescribed |
+| Initial wellhead | 10.12 MPa, 318 °C, 2764 kJ/kg (vapor, 41 kJ/kg superheat) | 21.2 MPa, 389 °C, 2675 kJ/kg (vapor) | 1.65 MPa, 191 °C, liquid |
 | Pump | none (self-flowing 100 %) | none | 600 m, 0.44 MW per well |
 | Plant policy / path | cycle-only / coupled-wellbore flash | cycle-only / binary | correlation-first / ORC correlation |
-| Wells, redrilling | 4 production, 5 redrills | 2 production, 2 redrills | 12 production, 1 redrill |
-| Average net electricity | 136.0 MW | 63.8 MW | 43.1 MW |
-| LCOE | 5.89 ¢/kWh | 7.83 ¢/kWh | 23.11 ¢/kWh |
+| Wells, redrilling | 5 production, 3 redrills | 2 production, 2 redrills | 12 production, 1 redrill |
+| Average net electricity | 106.83 MW | 60.95 MW | 43.14 MW |
+| LCOE | 6.34 ¢/kWh | 7.95 ¢/kWh | 23.09 ¢/kWh |
 
 Run them with `python -m geophires_x tests/examples/example_SHR-4.txt` (and likewise for SHR-5 and SHR-6). Each takes
 tens of seconds to a few minutes.
@@ -593,6 +644,7 @@ tens of seconds to a few minutes.
 `test_surface_plant_coupled_wellbore.py`, `test_mpf_numerical_reservoir.py`, and the example regression tests in `tests/test_geophires_x.py`) cover:
 
 - the parameter mapping: transmissivity, drainage radius, overpressure, Maximum Temperature;
+- the three inflow property models;
 - the prescribed-flow and target-pressure operating points;
 - pump wiring into the standard pumping outputs and pump cost;
 - the three envelope policies;
@@ -612,6 +664,8 @@ tens of seconds to a few minutes.
 - the pump stage against hand-checkable liquid columns;
 - the equivalence of self-flowing pumped and unpumped solves;
 - the wet-stage turbine against DiPippo's Eq. 5.15 and the Baumann rule;
+- the binary cycle's approach temperature along its heat exchanger, rebuilt from the reported geofluid outlet
+  temperature;
 - the march against limits independent of it, over superheated, condensing, flashing and supercritical wells:
   - the adiabatic, frictionless limit, an isentropic column, matched to 0.17 % of the column pressure drop at the
     default 10 m step;
@@ -621,7 +675,9 @@ tens of seconds to a few minutes.
 **Calibration.** Scott (2026) calibrates reservoir pressure and transmissivity to six measured wellhead
 pressure/flow-rate points of IDDP-1 (Ingason et al., 2014), obtaining 16.11 MPa and 5318 md·m. The package's
 `examples/figure5_calibrate_iddp1.py` reproduces this, and a regression test asserts the fit: a wellhead pressure RMS
-error of 0.755 MPa at those values, which rises when either is moved by 5 %.
+error of 0.755 MPa at those values, which rises when either is moved by 5 %. The calibration uses the upstream inflow
+properties (2.1). It has not been repeated with the pseudo-pressure properties, which give more drawdown for the same
+transmissivity (R1).
 
 **Not yet done:**
 
@@ -640,7 +696,7 @@ percent; **medium** matters in some regimes; **low** is a numerical or reporting
 | K1 | Power cycle | _Verified and fixed._ The wet-stage turbine equation (`power_cycle._dipippo_outlet_enthalpy`) was not DiPippo's Eq. 5.15, which its docstring quoted. For saturated steam at 1 MPa expanded to 10 kPa, the code gave 466.5 kJ/kg (effective efficiency 0.674, exit quality 0.886). Eq. 5.15, which a direct fixed-point solution of the Baumann rule reproduces exactly, gives 545.0 kJ/kg (0.788, 0.853). The wet-stage work was therefore about 14 % low. This affected every coupled-wellbore cycle result and the steam term of the wet double flash. The code now evaluates Eq. 5.15. | high |
 | K2 | Wellbore | _Verified and fixed._ Choked flow was detected as velocity > sound speed, and the sound speed is undefined (NaN) for two-phase states, so choking was never detected in two-phase flow. Two-phase states are now checked against the homogeneous-equilibrium sound speed, and choking sets the same flag as in single-phase flow (R6). Detection only sets a flag; it does not fail the state. | medium |
 | K3 | Numerics | _Verified and fixed._ The march loop ran from the feedzone to depth 0 inclusive and stored post-step pressure and enthalpy against pre-step depth. It integrated `depth + Δz`, and the stored wellhead temperature lagged the stored wellhead pressure and enthalpy by one step (10 m). The march now takes exactly depth/Δz steps and stores each state at its own depth. | low |
-| K4 | Inflow | Darcy properties are evaluated at (far-field pressure, feedzone temperature). The package documents this as underpredicting drawdown by 30–40 % at 8 MPa drawdown. _Fixed:_ near the overshoot the passes oscillated, and the third pass could stop far from the state they oscillate around (5.2 MPa instead of 9.0 MPa at 20 MPa, 450 °C and 37 kg/s). A first pass that overshot to `P_bh` ≤ 0 failed the state. Both cases now solve for that state directly (2.1). | medium |
+| K4 | Inflow | _Verified and changed._ GEOPHIRES used the upstream properties of Scott (2026) through v3.22.1: Darcy `ρ` and `μ` at (far-field pressure, feedzone temperature), a state denser and more mobile than any on the flow path (2.1). The package documents that this underpredicts the drawdown by 30–40 % at 8 MPa drawdown. For SHR-4 it gave 71.4 kg/s per well, more than the 64 kg/s the isenthalpic path allows at any drawdown. GEOPHIRES now defaults to the mass pseudo-pressure along the isenthalpic path, which gives 44.8 kg/s. The upstream model remains as value 3 of Coupled Wellbore Inflow Property Model. A liquid feedzone is hardly affected (SHR-6: under 0.1 % of output). _Fixed earlier, in the upstream model:_ near the overshoot the passes oscillated, and the third pass could stop far from the state they oscillate around (5.2 MPa instead of 9.0 MPa at 20 MPa, 450 °C and 37 kg/s). A first pass that overshot to `P_bh` ≤ 0 failed the state. Both cases now solve for that state directly (2.1). | high |
 | K5 | Wellbore | No acceleration term in the momentum equation; homogeneous no-slip two-phase flow; mixture-property friction factor with no two-phase multiplier. | medium |
 | K6 | Wellbore | Heat loss has a constant `U` and a static geotherm, with no Ramey-type time dependence, although the GEOPHIRES alternative is Ramey's transient model. | medium |
 | K7 | Coupling | One flow rate per well for the whole lifetime. The wellhead pressure declines instead; an operator would choke back or re-optimize. | medium |
@@ -655,26 +711,29 @@ percent; **medium** matters in some regimes; **low** is a numerical or reporting
 | K16 | Coupling | The redrilling trigger cannot use the wellhead temperature with this model. It uses the reservoir output temperature by default, or the heat the water takes from the reservoir (3.5). | low |
 | K17 | Properties | The IAPWS-95 (CoolProp) and IAPWS-97 formulations meet at 21.564 and 27.064 MPa. Near-critical relaxation mixes 10 % of the previous step's properties. _Fixed:_ the code, module docstring and function docstring each stated a different routing band. The docstrings now state the band the code uses. | low |
 | K18 | Plant | The dense-supercritical boundary (`h < 2084 kJ/kg`) and the cycle's binary selection (`h ≥ 2084 + 50 kJ/kg`) differ by the 50 kJ/kg margin above the critical pressure. States between them go to the fixed-pressure flash cycle under cycle-only. | low |
-| K19 | Power cycle | Binary cycle: water working fluid at a fixed 1 MPa, hot-end pinch only, no feed-pump work. Flash cycle: fixed 1 MPa separator, brine discarded, fails below 1 MPa wellhead pressure. | medium |
+| K19 | Power cycle | Binary cycle: water working fluid at a fixed 1 MPa, no feed-pump work. Flash cycle: fixed 1 MPa separator, brine discarded, fails below 1 MPa wellhead pressure. The flash throttles the wellhead stream from its own pressure to 1 MPa. At SHR-4's initial wellhead (10.1 MPa, 41 kJ/kg of superheat) it yields 542 kJ/kg, 47 % of the stream's exergy. A turbine stage from the wellhead pressure to the separator would add about 230 kJ/kg, but it would exhaust at a quality of 0.84. The 50 kJ/kg selection margin is also a step in output: at that wellhead pressure the binary cycle yields 581 kJ/kg just above the margin and the flash 544 kJ/kg just below it. See R10. | medium |
 | K20 | Power cycle | _Fixed._ Cycle selection sends superheated wellheads below about 0.68 MPa to the binary cycle, although they are too cold to boil its working fluid at 1 MPa. The turbine model was then fed liquid and reported power, e.g. 1.74 MW for a 0.3 MPa wellhead at 10 kg/s. The cycle now fails for them (2.4). GEOPHIRES then stops with an error under cycle-only and correlation-first, and best-output takes another admissible plant path. | low |
 | K21 | Coupling | _Verified and fixed._ The reservoir model cooled the rock by one heat capacity of liquid water, taken between the injection and rock temperatures, while the well and the plant used steam-table enthalpy. In the hottest, steepest-gradient cells of the CATF SHR analysis the rock gave up about 18 % less heat than the well carried away at 400 °C and about 29 % less at 450 °C (under 2 % at 250 °C), so it cooled too slowly. The reservoir now uses the water's enthalpy gain (3.2). In SHR-4 this moved the first redrill from 17 to 11 years and added a second one. | high |
 | K22 | Coupling | _Fixed with Reservoir Model 10 (Gringarten with Variable Heat Capacity)._ The Multiple Parallel Fractures model (Gringarten) assumes a constant water heat capacity. The real one rises steeply near the pseudo-critical temperature, so the produced water starts to cool earlier, and cools more gradually, than that model predicts. For a 400 °C well at 3.7 km (31 MPa) in the CATF SHR analysis, the numerical model gives a first 1 °C of cooling after about 3 years instead of 11. At 300 °C and below the difference is small. The models with a constant heat capacity (1, 2 and 3) remain available, with a warning where they do not apply. | high |
 | K23 | Plant | _Fixed._ A time step interpolated between a supercritical and a two-phase solve has no steam quality, and the wet double flash took it as all steam. Its output could spike to nearly twice the correct value for a few time steps, and a wellfield sized on peak output then came out too small. The quality now comes from the time step's own pressure and enthalpy. | medium |
+| K24 | Power cycle | _Verified and fixed._ The binary cycle set its working-fluid flow from the energy balance and checked the approach temperature at the hot end only. Dense and supercritical geofluid then ended up colder than the working fluid inside the exchanger: at SHR-5's wellhead by 16 K where the working fluid starts to boil. The flow is now limited to keep the 5 K approach everywhere (2.4). That lowers SHR-5's gross output by 4.7 %, from 36.1 to 34.4 MW per well. A superheated wellhead below 1 MPa condenses below the working fluid's boiling temperature, so only its superheat can evaporate working fluid: 30 kg/s at 0.8 MPa and 230 °C now give 0.9 MW, where the cycle reported 17.4 MW. | medium |
 
 ## 8 Questions for reviewers
 
 Each question lists the current assumption and the decision it informs.
 
-- **R1 (inflow property state).** Darcy μ and ρ are evaluated at (far-field P, feedzone T) (K4). Is an
-  upstream-weighted, sandface or integrated (pseudo-pressure) formulation more appropriate for superhot fluid whose
-  properties vary strongly between the far field and the well? Would you accept the documented underprediction of
-  drawdown? As an option, superhot-wellbore now offers the mass pseudo-pressure along the isenthalpic or the isothermal
-  path. At IDDP-1 conditions and 48 kg/s it gives 9.43 or 10.74 MPa of drawdown, against 6.18 MPa for the default.
-  GEOPHIRES does not expose it yet.
+- **R1 (inflow property state).** Darcy `ρ` and `μ` are integrated along the isenthalpic path from the far field to
+  the well (2.1, K4). Scott (2026) evaluates them at (far-field P, feedzone T) and finds that transmissivities
+  calibrated that way agree better with independent estimates. The choice matters: SHR-4 flows 44.8 kg/s per well
+  with the integral and 71.4 kg/s with the single state, and at IDDP-1 conditions and 48 kg/s the drawdown is 9.43 MPa
+  (10.74 MPa along the isothermal path) against 6.18 MPa. Which path does superhot fluid follow on its way to the
+  well: isenthalpic, isothermal, or something between that depends on how long the well has flowed? Does the better
+  agreement of the single-state calibration point to something the radial model leaves out, such as fracture flow near
+  the well?
 - **R2 (PI → transmissivity).** Users specify a Productivity Index measured or assumed for liquid conditions. It is
-  converted to `k·b` at the far-field state, and the solved well then behaves quite differently (SHR-4: effective PI
-  0.62 against 0.35 input). Should the conversion use the flowing state, or should superhot decks specify
-  transmissivity directly?
+  converted to `k·b` at the far-field state, so it is the well's productivity at a small drawdown, and the solved well
+  delivers less per bar where the fluid expands (SHR-4: effective PI 0.30 against 0.35 input). Is that the right
+  reading of a Productivity Index for a superhot well, or should superhot decks specify transmissivity directly?
 - **R3 (drainage geometry).** `r_e` is the radius of a cylinder of height equal to the fracture height holding one well's
   share of the reservoir volume, and the inflow is radial. Is radial inflow to a vertical well a defensible proxy for
   flow from a stimulated fracture network into a (often horizontal) EGS producer? If not, what effective geometry would
@@ -701,7 +760,9 @@ Each question lists the current assumption and the decision it informs.
   commensurate?
 - **R10 (cycle design).** The coupled-wellbore cycle uses a fixed 1 MPa flash or working-fluid pressure and a water
   binary cycle (K19). For superheated wellheads at 10–20 MPa, what cycle would a plant designer choose, and is the
-  fixed-pressure throttling loss acceptable for screening?
+  fixed-pressure throttling loss acceptable for screening? At SHR-4's wellhead the flash converts 47 % of the exergy.
+  A turbine stage ahead of the separator would raise that to about 67 %, with an exhaust quality (0.84) that would
+  need reheat or moisture removal.
 - **R11 (plant policy).** Which policy should be the default?
   - `cycle-only` is physically uniform but ignores GEOPHIRES's calibrated correlations.
   - `correlation-first` changes basis at the phase boundaries.
@@ -734,6 +795,8 @@ python src/geophires_docs/generate_coupled_wellbore_docs_figures.py
 
 - Albertsson, A., Bjarnason, J.Ö., Gunnarsson, T. (2003). _IDDP Feasibility Report Part 3: Fluid Handling and
   Evaluation_. Iceland Deep Drilling Project.
+- Al-Hussainy, R., Ramey, H.J. Jr., Crawford, P.B. (1966). The flow of real gases through porous media.
+  _J. Pet. Technol._ 18(5), 624–636.
 - Baumann, K. (1921). Some recent developments in large steam turbine practice. _J. Inst. Elect. Eng._ 59, 565–623.
 - Beckers, K.F. (2016). _Low-temperature geothermal energy: systems modeling, reservoir simulation, and economic
   analysis_. Ph.D. dissertation, Cornell University.

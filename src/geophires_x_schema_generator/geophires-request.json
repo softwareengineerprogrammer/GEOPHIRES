@@ -1203,6 +1203,32 @@
       "minimum": -1.0,
       "maximum": 10000000.0
     },
+    "Coupled Wellbore Inflow Property Model": {
+      "description": "1: pseudo-pressure; 2: pseudo-pressure-isothermal; 3: upstream. Where the radial Darcy inflow of the coupled wellbore model takes the density and viscosity of the fluid: pseudo-pressure (integrated over pressure from the far field to the bottom of the well at constant enthalpy, the path the fluid follows as it expands toward the well), pseudo-pressure-isothermal (the same integral at the far-field temperature) or upstream (one state, the far-field pressure at the feedzone temperature, as in Scott (2026)). The three agree for liquid water. Steam-like and supercritical fluid expands and cools on the way to the well, so the upstream state is denser and more mobile than any state on that path, and upstream then gives a higher flow rate for a given drawdown than either integral. The value can be given by its name in place of its number.",
+      "type": "integer",
+      "units": null,
+      "category": "Well Bores",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 3,
+      "enum_values": [
+        {
+          "name": "PSEUDO_PRESSURE",
+          "value": "pseudo-pressure",
+          "int_value": 1
+        },
+        {
+          "name": "PSEUDO_PRESSURE_ISOTHERMAL",
+          "value": "pseudo-pressure-isothermal",
+          "int_value": 2
+        },
+        {
+          "name": "UPSTREAM",
+          "value": "upstream",
+          "int_value": 3
+        }
+      ]
+    },
     "Coupled Wellbore Casing Roughness": {
       "description": "Absolute roughness of the production casing used for the frictional pressure gradient in the coupled wellbore model.",
       "type": "number",
